@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SJSFI Library Scanner</title>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    
+    <style>
+        /* === GLOBAL STYLES (Green Theme) === */
+        :root {
+            --bg-body: #f3faef; 
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1b3b22; 
+            --text-secondary: #5c7a65; 
+            --primary-color: #27ae60; 
+            --primary-dark: #1e8449; 
+            --primary-light: #e8f8f0; 
+            --success-color: #00b894; 
+            --danger-color: #d63031;  
+            --border-color: #d1e8d8; 
+            --sidebar-width: 260px; 
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* === SIDEBAR === */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 25px 20px;
+            box-shadow: 2px 0 10px rgba(39, 174, 96, 0.03);
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+        .logo-circle { width: 50px; height: 50px; background: transparent; display: flex; justify-content: center; align-items: center; }
+        .logo-circle img { width: 100%; height: 100%; object-fit: contain; }
+        .brand-text { display: flex; flex-direction: column; }
+        .brand-title { font-weight: 800; font-size: 1.1rem; color: var(--primary-dark); letter-spacing: 0.5px; }
+        .brand-subtitle { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; }
+        
+        .menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--text-secondary); text-decoration: none; border-radius: 10px; margin-bottom: 8px; transition: all 0.2s; font-weight: 600; }
+        .menu-item:hover { background-color: var(--primary-light); color: var(--primary-dark); transform: translateX(4px); }
+        .menu-item.active { background-color: var(--primary-color); color: white; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2); }
+
+        /* === MAIN CONTENT === */
+        .main-content { 
+            flex: 1; 
+            padding: 20px 40px; 
+            overflow-y: hidden; 
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 26px; font-weight: 800; color: var(--primary-dark); }
+
+        /* === TWO-COLUMN KIOSK LAYOUT === */
+        .scanner-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-bottom: 10px; 
+        }
+
+        .scanner-layout-wrapper {
+            background: var(--bg-card);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(39, 174, 96, 0.08);
+            width: 100%;
+            max-width: 950px; 
+            border: 1px solid var(--border-color);
+            display: grid;
+            grid-template-columns: 1fr 1fr; 
+            min-height: 500px;
+            overflow: hidden; 
+        }
+
+        /* LEFT COLUMN */
+        .scanner-input-section {
+            padding: 30px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: #ffffff;
+        }
+
+        @keyframes pulse-soft {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.08); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .scanner-icon {
+            font-size: 75px;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            filter: drop-shadow(0 4px 6px rgba(39, 174, 96, 0.3));
+            animation: pulse-soft 2.5s infinite ease-in-out;
+            display: inline-block;
+        }
+
+        .scanner-input-section h2 { margin-top: 0; margin-bottom: 8px; color: var(--primary-dark); font-weight: 800; font-size: 28px; }
+        .scanner-input-section p { color: var(--text-secondary); margin-bottom: 35px; font-size: 15px; line-height: 1.5; }
+
+        .scan-input-wrapper { position: relative; width: 100%; }
+
+        input#scanCode {
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 24px;
+            padding: 20px 20px 20px 65px;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            outline: none;
+            transition: all 0.3s;
+            font-family: monospace;
+            background-color: var(--bg-body);
+            letter-spacing: 8px; 
+            color: var(--primary-dark);
+            font-weight: bold;
+        }
+
+        input#scanCode:focus {
+            border-color: var(--primary-color);
+            background-color: white;
+            box-shadow: 0 0 0 6px rgba(39, 174, 96, 0.15);
+        }
+
+        .scan-input-wrapper i {
+            position: absolute;
+            left: 22px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 30px;
+            color: var(--primary-color);
+        }
+
+        /* RIGHT COLUMN */
+        .scanner-display-section {
+            padding: 40px;
+            background: var(--primary-light); 
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .display-header {
+            text-align: center;
+            color: var(--text-secondary);
+            font-weight: 800;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        #displayArea {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 16px;
+            background: transparent; /* Removed white background */
+            border: none; /* Removed dashed border */
+            padding: 10px;
+            transition: all 0.3s;
+        }
+
+/* === ZAMBOGUIDE OVERLAY CARD STYLE === */
+        .modern-card {
+            position: relative; /* Traps the absolute elements inside */
+            background: var(--bg-body);
+            border-radius: 20px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 320px; 
+            height: 400px; /* 🚨 Fixed height so it looks like a vertical ID Badge! */
+            color: #ffffff;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            text-align: left;
+        }
+
+        .modern-card-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Image fills the entire 400px card */
+            object-fit: cover;
+            z-index: 1; /* Puts image in the background */
+        }
+
+        /* The Dark Gradient Overlay */
+        .modern-card-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 80px 20px 20px 20px; /* Tall top padding for a smooth fade */
+            /* Fades from transparent down to dark slate */
+            background: linear-gradient(to top, rgba(30, 41, 59, 0.95) 0%, rgba(30, 41, 59, 0.6) 50%, rgba(30, 41, 59, 0) 100%);
+            z-index: 2; /* Puts text on top of the image */
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .modern-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 5px;
+        }
+
+        .modern-card-title {
+            font-size: 22px;
+            font-weight: 800;
+            margin: 0;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.8); /* Helps text pop */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .modern-card-badge {
+            padding: 20px 20px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 50px;
+            color: #ffffff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+/* 🌟 Colored tags for Time In / Time Out */
+        .modern-tag.success-in { 
+            background: var(--success-color); 
+            color: white; 
+            box-shadow: 0 2px 8px rgba(0, 184, 148, 0.4);
+        }
+        
+        .modern-tag.success-out { 
+            background: var(--danger-color); 
+            color: white; 
+            box-shadow: 0 2px 8px rgba(214, 48, 49, 0.4);
+        }
+        .modern-card-desc {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 14px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .modern-card-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: nowrap;
+            justify-content: space-between;
+        }
+
+        .modern-tag {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(4px); /* Sleek glass effect */
+            color: #ffffff;
+            padding: 6px 16px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #statusMessage { height: 26px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center;}
+        
+        .scan-error { color: var(--danger-color); font-weight: bold; font-size: 18px; display: flex; align-items: center; gap: 8px; text-align: center;}
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-15px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo-circle">
+                <img src="302020444_491445399653674_4531561179769409846_n.png" alt="SJSFI Logo" onerror="this.src='https://via.placeholder.com/50/27ae60/ffffff?text=SJ'">
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">SJSFI</span>
+                <span class="brand-subtitle">Library Attendance</span>
+            </div>
+        </div>
+        
+        <nav>
+            <a href="attendance.html" class="menu-item active"><i class='bx bx-scan'></i> Attendance Scanner</a>
+            <a href="manage.html" class="menu-item"><i class='bx bx-user-pin'></i> Student Roster</a>
+            <a href="reports.html" class="menu-item"><i class='bx bx-bar-chart-alt-2'></i> Reports</a>
+            <a href="add-students.html" class="menu-item"><i class='bx bxs-user-detail'></i>Add Students</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="header">
+            <h1>Library Entrance Scanner</h1>
+            <div style="font-weight: 600; color: var(--primary-color); display: flex; align-items: center; gap: 8px; background: var(--primary-light); padding: 8px 16px; border-radius: 20px;">
+                <i class='bx bx-time-five' style="font-size: 20px;"></i>
+                <span id="liveClock">00:00:00 AM</span>
+            </div>
+        </div>
+
+        <div class="scanner-container">
+            <div class="scanner-layout-wrapper">
+                
+                <div class="scanner-input-section">
+                    <i class='bx bx-barcode-reader scanner-icon'></i>
+                    <h2>Ready to Scan</h2>
+                    <p>Please tap your student ID card on the RFID scanner to record your library entry or exit.</p>
+                    
+                    <div id="archiveWarning" style="display: none; color: #e67e22; font-weight: bold; margin-bottom: 15px;"></div>
+                    <div id="scannerStatus" style="font-weight: bold; margin-bottom: 15px; color: var(--primary-color);"></div>
+
+                    <div class="scan-input-wrapper">
+                        <i class='bx bx-id-card'></i>
+                        <input type="password" id="scanCode" placeholder="......" autofocus autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="scanner-display-section">
+                    <div class="display-header">
+                        <i class="bx bx-history"></i> Recent Scan Record
+                    </div>
+                    
+                    <div id="displayArea">
+                        <div id="statusMessage"></div>
+                        
+                        <div id="scanResultContent" style="display: flex; flex-direction: column; align-items: center; width: 100%;">
+                            <div class="modern-card" style="opacity: 0.6; box-shadow: none; border: 1px solid var(--border-color);">
+                                <div class="modern-card-img" style="display: flex; justify-content: center; align-items: center; background: #e2e8f0;">
+                                    <i class='bx bxs-image' style="font-size: 50px; color: #cbd5e1;"></i>
+                                </div>
+                                <div class="modern-card-body">
+                                    <div class="modern-card-header">
+                                        <div style="height: 24px; width: 60%; background: rgba(255,255,255,0.1); border-radius: 4px;"></div>
+                                        <div style="height: 24px; width: 25%; background: rgba(255,255,255,0.1); border-radius: 12px;"></div>
+                                    </div>
+                                    <div style="height: 12px; width: 100%; background: rgba(255,255,255,0.05); border-radius: 4px; margin-bottom: 8px;"></div>
+                                    <div style="height: 12px; width: 80%; background: rgba(255,255,255,0.05); border-radius: 4px; margin-bottom: 24px;"></div>
+                                    <div class="modern-card-tags" style="margin-bottom: 0;">
+                                        <div style="height: 28px; width: 80px; background: rgba(255,255,255,0.05); border-radius: 20px;"></div>
+                                        <div style="height: 28px; width: 80px; background: rgba(255,255,255,0.05); border-radius: 20px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 🔊 Sound effects 
+        const timeInSound = new Audio('assest/spelling-bee.mp3');
+        const timeOutSound = new Audio('assest/times-up.mp3');
+        const errorSound = new Audio('assest/perfect-fart.mp3'); 
+
+        // Live Clock logic
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = now.toLocaleTimeString('en-US');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Scanner Logic & UI Elements
+        const scanInput = document.getElementById('scanCode');
+        const statusMessage = document.getElementById('statusMessage');
+        const scanResultContent = document.getElementById('scanResultContent');
+        
+        let isScannerLocked = false;
+        let lockCountdown = 2; 
+        let countdownInterval;
+        let resetTimer; 
+
+        // 🧠 THE MEMORY: Airbnb Skeleton layout
+    // 🧠 THE MEMORY: A sleek outline waiting for an ID
+        let lastSuccessfulProfile = `
+            <div class="modern-card" style="opacity: 0.5; border: 2px dashed var(--border-color); background: transparent; display: flex; justify-content: center; align-items: center; flex-direction: column;">
+                <i class='bx bxs-user-detail' style="font-size: 60px; color: var(--text-secondary); opacity: 0.5; margin-bottom: 10px;"></i>
+                <div style="color: var(--text-secondary); font-weight: bold; letter-spacing: 1px;">WAITING FOR ID</div>
+            </div>
+        `;
+
+        scanInput.addEventListener('keypress', async function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault(); 
+                
+                let code = scanInput.value.trim();
+                scanInput.value = ''; 
+
+                if (!code) return;
+
+                if (code.length > 10) code = code.substring(0, 10);
+
+                if (isScannerLocked) return; 
+
+                isScannerLocked = true;
+                lockCountdown = 2; 
+                
+                scanInput.placeholder = `Processing... (${lockCountdown}s)`;
+                scanInput.style.borderColor = '#f39c12'; 
+                statusMessage.innerHTML = `<span style="color: var(--primary-color); font-weight:bold;"><i class='bx bx-loader-alt bx-spin'></i> Processing...</span>`;
+
+                clearInterval(countdownInterval);
+                countdownInterval = setInterval(() => {
+                    lockCountdown--;
+                    if (lockCountdown > 0) {
+                        scanInput.placeholder = `Processing... (${lockCountdown}s)`;
+                    } else {
+                        clearInterval(countdownInterval);
+                        isScannerLocked = false;
+                        scanInput.placeholder = "......";
+                        scanInput.style.borderColor = ''; 
+                        scanInput.value = ''; 
+                    }
+                }, 1000);
+
+                try {
+                    const result = await window.api.processAttendance(code);
+
+                    if (result.success) {
+                        const isTimeIn = result.logType === 'TIME IN';
+
+                        if (isTimeIn) {
+                            timeInSound.currentTime = 0;
+                            timeInSound.play().catch(() => {});
+                        } else {
+                            timeOutSound.currentTime = 0;
+                            timeOutSound.play().catch(() => {});
+                        }
+
+                        statusMessage.innerHTML = `<span style="color: var(--success-color); font-weight: bold;"><i class='bx bx-check-circle'></i> Scan Successful!</span>`;
+                        
+                        const picSrc = result.profilePic ? result.profilePic : 'https://via.placeholder.com/360x240/2d6a4f/ffffff?text=No+Photo';
+                        const badgeClass = isTimeIn ? 'success-in' : 'success-out';
+                        
+const timeString = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                        const dateString = new Date().toLocaleDateString();
+
+const newProfileHTML = `
+                            <div class="modern-card" style="animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                                <img class="modern-card-img" src="${picSrc}" onerror="this.src='https://via.placeholder.com/320x400/1e293b/ffffff?text=No+Photo'">
+                                
+                                <div class="modern-card-overlay">
+                                    <div class="modern-card-header">
+                                        <h2 class="modern-card-title">${result.studentName}</h2>
+                                    </div>
+                                    
+                                    <p class="modern-card-desc">
+                                        Grade Level: <strong>${result.grade}</strong>
+                                    </p>
+                                    
+                                    <div class="modern-card-tags">
+                                        <div class="modern-tag ${badgeClass}">
+                                            <i class='bx bx-scan'></i> ${result.logType}
+                                        </div>
+                                        
+                                        <div class="modern-tag"><i class='bx bx-time'></i> ${timeString}</div>
+                                        <div class="modern-tag"><i class='bx bx-calendar'></i> ${dateString}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+
+                        scanResultContent.innerHTML = newProfileHTML;
+                        lastSuccessfulProfile = newProfileHTML; 
+
+                    } else {
+                        errorSound.currentTime = 0;
+                        errorSound.play().catch(() => {});
+
+                        statusMessage.innerHTML = `<span class="scan-error"><i class='bx bx-error-circle'></i> Scan Failed</span>`;
+                        scanResultContent.innerHTML = `
+                            <div style="color: var(--danger-color); padding: 20px; background: rgba(214, 48, 49, 0.1); border-radius: 12px; font-weight: bold; margin-top: 10px; text-align: center; width: 90%;">
+                                ${result.error}
+                            </div>
+                        `;
+                    }
+
+                    clearTimeout(resetTimer);
+                    resetTimer = setTimeout(() => {
+                        statusMessage.innerHTML = ``; 
+                        scanResultContent.innerHTML = lastSuccessfulProfile; 
+                    }, 2000); 
+
+                } catch (err) {
+                    console.error("Database error:", err);
+                    statusMessage.innerHTML = `<span class="scan-error"><i class='bx bx-error-circle'></i> Error</span>`;
+                    scanResultContent.innerHTML = `<div style="color: var(--danger-color); font-weight: bold;">System Error connecting to database.</div>`;
+                }
+            }
+        });
+
+        document.addEventListener('click', () => { scanInput.focus(); });
+        window.onload = () => scanInput.focus();
+        scanInput.addEventListener('blur', () => { setTimeout(() => scanInput.focus(), 10); });
+
+        function simulateScan(tagId) {
+            scanInput.value = tagId;
+            const enterEvent = new KeyboardEvent('keypress', { key: 'Enter' });
+            scanInput.dispatchEvent(enterEvent);
+        }
+
+        function applyScannerLock(year) {
+            const warning = document.getElementById('archiveWarning');
+            const input = document.getElementById('scanCode');
+            const status = document.getElementById('scannerStatus'); 
+
+            if (!warning || !status) return; 
+
+            if (year !== 'current') {
+                warning.style.display = 'block';
+                warning.innerHTML = `<i class='bx bx-error'></i> VIEWING ARCHIVE: ${year}. SCANNING BLOCKED.`;
+                status.innerHTML = `<i class='bx bxs-circle' style="color: #e67e22;"></i> Connected to Archive: ${year}`;
+                input.style.borderColor = "#e67e22";
+            } else {
+                warning.style.display = 'none';
+                status.innerHTML = `<i class='bx bxs-circle' style="color: var(--primary-color);"></i> Connected to Live Data`;
+                input.style.borderColor = "var(--border-color)";
+            }
+        }
+    </script>
+</body>
+</html>

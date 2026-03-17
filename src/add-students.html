@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add New Student | SJSFI Library</title>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    
+    <style>
+        /* === GLOBAL STYLES === */
+        :root {
+            --bg-body: #f3faef;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1b3b22; 
+            --text-secondary: #5c7a65; 
+            --primary-color: #27ae60; 
+            --primary-dark: #1e8449; 
+            --primary-light: #e8f8f0; 
+            --success-color: #00b894;
+            --danger-color: #d63031;  
+            --border-color: #d1e8d8; 
+            --sidebar-width: 230px; 
+        }
+
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; }
+
+        /* === SIDEBAR === */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-sidebar); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 20px; box-shadow: 2px 0 10px rgba(39, 174, 96, 0.03); }
+        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+        .logo-circle { width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; } 
+        .logo-circle img { width: 100%; height: 100%; object-fit: contain; }
+        .brand-text { display: flex; flex-direction: column; }
+        .brand-title { font-weight: 800; font-size: 1.2rem; color: var(--primary-dark); letter-spacing: 0.5px; } 
+        .brand-subtitle { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; }
+        
+        .menu-item { display: flex; align-items: center; gap: 12px; padding: 15px 15px; color: var(--text-secondary); text-decoration: none; border-radius: 10px; margin-bottom: 8px; transition: all 0.2s; font-weight: 600; font-size: 15px;} 
+        .menu-item:hover, .menu-item.active { background-color: var(--primary-light); color: var(--primary-dark); transform: translateX(4px); }
+        .menu-item.active { background-color: var(--primary-color); color: white; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2); }
+
+        /* === MAIN CONTENT === */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; align-items: center;}
+        
+        .header-container { width: 100%; max-width: 650px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-back { text-decoration: none; color: var(--text-secondary); font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .btn-back:hover { color: var(--primary-dark); }
+        
+        .btn-import { background: #2ecc71; color: white; padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; transition: 0.3s; box-shadow: 0 4px 10px rgba(46, 204, 113, 0.2); }
+        .btn-import:hover { background: #27ae60; transform: translateY(-2px); }
+        .btn-import i { font-size: 20px; }
+
+        /* === FORM CARD === */
+        .card { background: var(--bg-card); padding: 35px; border-radius: 14px; border: 1px solid var(--border-color); box-shadow: 0 8px 20px rgba(39, 174, 96, 0.05); width: 100%; max-width: 650px; box-sizing: border-box;}
+        .card h2 { margin: 0 0 10px 0; color: var(--primary-dark); font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .card p { color: var(--text-secondary); margin-bottom: 30px; font-size: 14px; font-weight: 500; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 700; font-size: 13px; color: var(--primary-dark); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .form-group input[type="text"], .form-group select { 
+            width: 100%; padding: 12px 15px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 15px; font-weight: 600; outline: none; box-sizing: border-box; transition: 0.3s; background-color: #fafdfb; color: var(--text-primary);
+        }
+        .form-group input[type="text"]:focus, .form-group select:focus { 
+            border-color: var(--primary-color); background-color: #ffffff;
+        }
+        
+        /* LIVE VALIDATION STYLES */
+        .form-group input.invalid { border-color: var(--danger-color); background-color: #fff5f5; }
+        .error-text { color: var(--danger-color); font-size: 12px; font-weight: 700; margin-top: 5px; display: block; min-height: 15px; }
+
+        /* PHOTO UPLOAD PREVIEW STYLES */
+        .photo-upload-container { display: flex; align-items: center; gap: 20px; background: #fafdfb; padding: 15px; border: 2px dashed var(--border-color); border-radius: 10px; }
+        .preview-circle { width: 70px; height: 70px; border-radius: 50%; background-color: var(--primary-light); border: 2px solid var(--border-color); display: flex; justify-content: center; align-items: center; overflow: hidden; color: var(--primary-color); font-size: 30px; flex-shrink: 0; }
+        .preview-circle img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .upload-input-area { flex: 1; }
+
+        .btn-primary { background-color: var(--primary-color); color: white; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer; width: 100%; transition: 0.3s; margin-top: 10px; box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2); }
+        .btn-primary:hover { background-color: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 6px 15px rgba(39, 174, 96, 0.3); }
+        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* === CUSTOM MODAL === */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(27, 59, 34, 0.6); display: flex; justify-content: center; align-items: center;
+            z-index: 1000; opacity: 0; visibility: hidden; transition: 0.3s ease; backdrop-filter: blur(3px);
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        
+        .modal-box {
+            background: white; padding: 40px 30px; border-radius: 16px; text-align: center; width: 90%; max-width: 400px;
+            transform: scale(0.8) translateY(20px); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        .modal-overlay.active .modal-box { transform: scale(1) translateY(0); }
+        
+        .modal-icon i { font-size: 70px; margin-bottom: 15px; }
+        .modal-icon.success i { color: var(--success-color); }
+        .modal-icon.error i { color: var(--danger-color); }
+        
+        .modal-box h3 { margin: 0 0 10px 0; font-size: 22px; color: var(--primary-dark); font-weight: 800; }
+        .modal-box p { margin: 0 0 25px 0; color: var(--text-secondary); font-size: 15px; line-height: 1.5; }
+        
+        .btn-modal { background: var(--primary-color); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 800; font-size: 16px; cursor: pointer; width: 100%; transition: 0.2s; }
+        .btn-modal:hover { background: var(--primary-dark); }
+        .btn-modal.error-btn { background: var(--danger-color); }
+        .btn-modal.error-btn:hover { background: #b02a2a; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo-circle">
+                <img src="302020444_491445399653674_4531561179769409846_n.png" alt="SJSFI Logo" onerror="this.src='https://via.placeholder.com/50/27ae60/ffffff?text=SJ'">
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">SJSFI</span>
+                <span class="brand-subtitle">Library Attendance</span>
+            </div>
+        </div>
+        
+        <nav>
+            <a href="attendance.html" class="menu-item"><i class='bx bx-scan'></i> Attendance Scanner</a>
+            <a href="manage.html" class="menu-item"><i class='bx bx-user-pin'></i> Student Roster</a>
+            <a href="reports.html" class="menu-item"><i class='bx bx-bar-chart-alt-2'></i> Reports</a>
+            <a href="add-students.html" class="menu-item active"><i class='bx bxs-user-detail'></i> Add Students</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="header-container">
+            <a href="manage.html" class="btn-back">
+                <i class='bx bx-left-arrow-alt' style="font-size: 20px;"></i> Back to Student Roster
+            </a>
+            <button onclick="handleImportCSV()" class="btn-import">
+                <i class='bx bx-upload'></i> Import CSV
+            </button>
+        </div>
+
+        <div class="card">
+            <h2><i class='bx bx-user-plus'></i> Enroll New Student</h2>
+            <p>Register a student to the library database to enable RFID scanning.</p>
+            
+            <form id="addForm">
+                <div class="form-group">
+                    <label>Student ID / RFID Code (12 Digits)</label>
+                    <input type="text" id="code" placeholder="e.g. 123456789012" maxlength="12" autocomplete="off">
+                    <span id="codeError" class="error-text"></span>
+                </div>
+                
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="name" placeholder="e.g. Juan Dela Cruz" autocomplete="off">
+                    <span id="nameError" class="error-text"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Grade Level</label>
+                    <select id="grade">
+                        <option value="" disabled selected>Select Grade</option>
+                        <option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option>
+                        <option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option>
+                        <option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option>
+                        <option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Profile Picture (Optional)</label>
+                    <div class="photo-upload-container">
+                        <div class="preview-circle">
+                            <i id="placeholderIcon" class='bx bx-user'></i>
+                            <img id="previewImage" src="">
+                        </div>
+                        <div class="upload-input-area">
+                            <input type="file" id="pf" accept="image/png, image/jpeg, image/jpg" style="width: 100%; cursor: pointer;">
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="saveBtn">Save Student Record</button>
+            </form>
+        </div>
+    </main>
+
+    <div id="customModal" class="modal-overlay">
+        <div class="modal-box">
+            <div id="modalIcon" class="modal-icon"></div>
+            <h3 id="modalTitle">Title</h3>
+            <p id="modalMessage">Message goes here.</p>
+            <button id="modalBtn" onclick="closeModal()" class="btn-modal">Done</button>
+        </div>
+    </div>
+
+<script>
+        // === CSV IMPORT LOGIC ===
+        async function handleImportCSV() {
+            if (confirm("Ready to import? The system will ignore duplicates and process your CSV file.")) {
+                const result = await window.api.importStudentsCSV();
+                
+                if (result.success) {
+                    showModal('success', 'Import Complete', `Successfully imported ${result.count} students from the CSV file.`);
+                } else if (result.error !== 'Cancelled') {
+                    showModal('error', 'Import Failed', result.error);
+                }
+            }
+        }
+
+        // === LIVE IMAGE PREVIEW LOGIC ===
+        document.getElementById('pf').addEventListener('change', function(e) {
+            const img = document.getElementById('previewImage');
+            const icon = document.getElementById('placeholderIcon');
+            
+            if (this.files && this.files[0]) {
+                img.src = URL.createObjectURL(this.files[0]);
+                img.style.display = 'block';
+                icon.style.display = 'none';
+            } else {
+                img.src = '';
+                img.style.display = 'none';
+                icon.style.display = 'block';
+            }
+        });
+
+        // === LIVE VALIDATION LOGIC ===
+        const codeInput = document.getElementById('code');
+        const nameInput = document.getElementById('name');
+        const codeError = document.getElementById('codeError');
+        const nameError = document.getElementById('nameError');
+
+        codeInput.addEventListener('input', function() {
+            this.value = this.value.replace(/\D/g, ''); 
+            if (this.value.length > 0 && this.value.length !== 10) {
+                this.classList.add('invalid');
+                codeError.innerText = "RFID code must be exactly 10 digits.";
+            } else {
+                this.classList.remove('invalid');
+                codeError.innerText = "";
+            }
+        });
+
+        nameInput.addEventListener('input', function() {
+            this.value = this.value.replace(/[^a-zA-Z\s\.\-]/g, '');
+            if (this.value.length > 0 && this.value.trim().length === 0) {
+                this.classList.add('invalid');
+                nameError.innerText = "Name cannot be just empty spaces.";
+            } else {
+                this.classList.remove('invalid');
+                nameError.innerText = "";
+            }
+        });
+
+        // === MODAL LOGIC ===
+        function showModal(type, title, message) {
+            const modal = document.getElementById('customModal');
+            const modalIcon = document.getElementById('modalIcon');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalBtn = document.getElementById('modalBtn');
+
+            modalTitle.innerText = title;
+            modalMessage.innerText = message;
+
+            if (type === 'success') {
+                modalIcon.className = 'modal-icon success';
+                modalIcon.innerHTML = "<i class='bx bx-check-circle'></i>";
+                modalBtn.className = 'btn-modal';
+                modalBtn.innerText = 'Scess!';
+            } else {
+                modalIcon.className = 'modal-icon error';
+                modalIcon.innerHTML = "<i class='bx bx-x-circle'></i>";
+                modalBtn.className = 'btn-modal error-btn';
+                modalBtn.innerText = 'Got it';
+            }
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.remove('active');
+            if (document.getElementById('modalIcon').classList.contains('success')) {
+                window.location.href = "manage.html"; 
+            }
+        }
+
+        // === FORM SUBMISSION LOGIC (BASE64) ===
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault(); 
+            
+            const codeVal = codeInput.value.trim();
+            const nameVal = nameInput.value.trim();
+            const gradeVal = document.getElementById('grade').value;
+
+            if (codeVal.length !== 10) {
+                codeInput.focus();
+                showModal('error', 'Invalid ID Code', 'The RFID code must be exactly 12 digits long.');
+                return;
+            }
+            if (!nameVal) {
+                nameInput.focus();
+                showModal('error', 'Missing Full Name', 'Please type the student\'s full name.');
+                return;
+            }
+            if (!gradeVal) {
+                document.getElementById('grade').focus();
+                showModal('error', 'Grade Level Missing', 'Please select a Grade Level.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('saveBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class='bx bx-loader-alt bx-spin'></i> Processing...`;
+            
+
+            
+            const currentTime = new Date().toLocaleString('en-US', { 
+                year: 'numeric', month: 'short', day: 'numeric', 
+                hour: '2-digit', minute: '2-digit' 
+            });
+            try {
+                const data = {
+                    student_code: codeVal,
+                    full_name: nameVal,
+                    grade_level: gradeVal,
+                    status: true,
+                    profile_pic_data: null,
+                    profile_pic_ext: null,
+                    addedAt: currentTime
+                };
+
+                const fileInput = document.getElementById('pf');
+                
+                if (fileInput.files && fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    data.profile_pic_ext = file.name.split('.').pop(); 
+                    
+                    const reader = new FileReader();
+                    reader.onload = async function(e) {
+                        data.profile_pic_data = e.target.result; 
+                        await sendDataToBackend(data);
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    await sendDataToBackend(data);
+                }
+
+            } catch (err) {
+                showModal('error', 'System Error', `Background error: ${err.message}`);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `Save Student Record`;
+            }
+        });
+
+        async function sendDataToBackend(data) {
+            const submitBtn = document.getElementById('saveBtn');
+            try {
+                const result = await window.api.addStudent(data);
+                
+                if (result && result.success) {
+                    document.getElementById('addForm').reset();
+                    document.getElementById('previewImage').style.display = 'none';
+                    document.getElementById('previewImage').src = '';
+                    document.getElementById('placeholderIcon').style.display = 'block';
+
+                    showModal('success', 'Student Enrolled!', `${data.full_name} has been successfully registered.`);
+                } else {
+                    const errorMsg = result.error ? result.error.toLowerCase() : '';
+                    if (errorMsg.includes('unique') || errorMsg.includes('duplicate')) {
+                        document.getElementById('code').focus();
+                        showModal('error', 'ID Already Taken', `The RFID Code "${data.student_code}" is already registered.`);
+                    } else {
+                        showModal('error', 'Registration Failed', `Error: ${result.error}`);
+                    }
+                }
+            } catch (err) {
+                showModal('error', 'System Error', `Background error: ${err.message}`);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `Save Student Record`; 
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reports | SJSFI Library</title>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    
+    <style>
+        /* === GLOBAL STYLES (Green Theme) === */
+        :root {
+            --bg-body: #f3faef;
+            --bg-sidebar: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1b3b22; 
+            --text-secondary: #5c7a65; 
+            --primary-color: #27ae60; 
+            --primary-dark: #1e8449; 
+            --primary-light: #e8f8f0; 
+            --success-color: #00b894;
+            --danger-color: #d63031;  
+            --border-color: #d1e8d8; 
+            --sidebar-width: 230px; 
+        }
+
+        body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-body); display: flex; height: 100vh; overflow: hidden; color: var(--text-primary); }
+
+        /* === SIDEBAR === */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-sidebar); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 20px; box-shadow: 2px 0 10px rgba(39, 174, 96, 0.03); }
+        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+        .logo-circle { width: 45px; height: 45px; background: transparent; display: flex; justify-content: center; align-items: center; } 
+        .logo-circle img { width: 100%; height: 100%; object-fit: contain; }
+        .brand-text { display: flex; flex-direction: column; }
+        .brand-title { font-weight: 800; font-size: 1.2rem; color: var(--primary-dark); letter-spacing: 0.5px; } 
+        .brand-subtitle { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; }
+        
+        .menu-item { display: flex; align-items: center; gap: 12px; padding: 15px 15px; color: var(--text-secondary); text-decoration: none; border-radius: 10px; margin-bottom: 8px; transition: all 0.2s; font-weight: 600; font-size: 15px;} 
+        .menu-item:hover, .menu-item.active { background-color: var(--primary-light); color: var(--primary-dark); transform: translateX(4px); }
+        .menu-item.active { background-color: var(--primary-color); color: white; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2); }
+
+        /* === MAIN CONTENT === */
+        .main-content { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header h1 { margin: 0; font-size: 28px; font-weight: 800; color: var(--primary-dark); } 
+
+        
+        /* Export Buttons Styling */
+        .btn-pdf { background: var(--primary-color); color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.3s;}
+        .btn-pdf:hover { background: var(--primary-dark); }
+        
+        .btn-word { background: #2b579a; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.3s;}
+        .btn-word:hover { background: #1e3f73; }
+        
+        .btn-csv { background: #217346; color: white; border: none; padding: 10px 15px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.3s;}
+        .btn-csv:hover { background: #144c2e; }
+
+        /* === COMPACT CARDS === */
+        .card { background: var(--bg-card); padding: 15px 20px; border-radius: 14px; border: 1px solid var(--border-color); box-shadow: 0 8px 20px rgba(39, 174, 96, 0.05); margin-bottom: 15px; }
+        .card-header { font-size: 18px; font-weight: 700; color: var(--primary-dark); margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+        .card-desc { color: var(--text-secondary); margin-bottom: 12px; font-size: 14px; }
+
+        .controls-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+        input[type="date"] { padding: 10px 12px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 14px; font-weight: 600; font-family: inherit; outline: none; background: var(--bg-body); color: var(--primary-dark); cursor: pointer; }
+        
+        .btn-view { padding: 10px 20px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.3s; }
+        .btn-view:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+        /* === TABLE STYLES === */
+        .table-wrap { overflow: hidden; border-radius: 10px; border: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th { text-align: left; padding: 12px 15px; background: #fafdfb; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; border-bottom: 2px solid var(--border-color); font-weight: 700; }
+        td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); font-size: 14px; vertical-align: middle; }
+        tr:hover td { background-color: var(--primary-light); }
+
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .badge-in { background: rgba(39, 174, 96, 0.15); color: var(--success-color); border: 1px solid var(--success-color); }
+        .badge-out { background: rgba(214, 48, 49, 0.1); color: var(--danger-color); border: 1px solid var(--danger-color); }
+
+        /* === PAGINATION === */
+        .pagination { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; background: #fafdfb; border-top: 1px solid var(--border-color); }
+        .page-info { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+        .page-btn { padding: 6px 12px; border: 1px solid var(--border-color); background: white; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 12px; color: var(--primary-dark); }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+
+
+        /* === DATABASE CONTROL PANEL STYLES === */
+    .control-panel-card {
+        background: var(--bg-card);
+        padding: 24px 30px;
+        border-radius: 16px;
+        margin-bottom: 30px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap; /* Keeps it safe on smaller screens */
+        gap: 30px;
+    }
+
+    .control-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .control-label {
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* Primary Action: Select Year Dropdown */
+    .year-select-wrapper {
+        position: relative;
+        width: 100%;
+        min-width: 280px;
+    }
+
+    .year-select-wrapper .bx-calendar-event {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--primary-color);
+        font-size: 22px;
+        pointer-events: none;
+    }
+
+    .year-select-wrapper .bx-chevron-down {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-secondary);
+        font-size: 22px;
+        pointer-events: none;
+    }
+
+    .year-select-wrapper select {
+        width: 100%;
+        padding: 14px 45px; 
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--primary-dark);
+        background-color: var(--bg-body);
+        cursor: pointer;
+        outline: none;
+        transition: all 0.2s ease;
+        appearance: none; /* Hides default ugly browser arrow */
+    }
+
+    .year-select-wrapper select:focus,
+    .year-select-wrapper select:hover {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.15);
+    }
+
+    /* Secondary Action: Danger Zone (Archive) */
+    .danger-zone {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(214, 48, 49, 0.04);
+        padding: 16px 20px;
+        border-radius: 12px;
+        border: 1px dashed rgba(214, 48, 49, 0.3);
+    }
+
+    .archive-input {
+        padding: 12px 16px;
+        border: 2px solid var(--border-color);
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        outline: none;
+        width: 150px;
+        transition: all 0.2s ease;
+        background: #ffffff;
+        color: var(--primary-dark);
+    }
+
+    .archive-input:focus {
+        border-color: var(--danger-color);
+        box-shadow: 0 0 0 4px rgba(214, 48, 49, 0.1);
+    }
+
+    .archive-btn {
+        background: #ffffff;
+        color: var(--danger-color);
+        border: 2px solid var(--danger-color);
+        padding: 12px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 800;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .archive-btn:hover {
+        background: var(--danger-color);
+        color: #ffffff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(214, 48, 49, 0.2);
+    }
+
+
+    /* --- VAULT BUTTONS --- */
+        .unlock-btn {
+            background: #1e293b; color: #ffffff; border: none; padding: 12px 24px;
+            border-radius: 10px; font-weight: 700; cursor: pointer; display: flex;
+            align-items: center; gap: 8px; transition: all 0.3s ease; width: 100%; justify-content: center;
+        }
+        .unlock-btn:hover { background: var(--primary-color); transform: translateY(-2px); }
+        .re-lock-btn { background: transparent; color: #94a3b8; border: none; font-size: 22px; cursor: pointer; padding: 5px; transition: 0.2s; }
+        .re-lock-btn:hover { color: var(--danger-color); }
+
+        /* --- SECURITY MODAL --- */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px); z-index: 9999;
+            justify-content: center; align-items: center;
+        }
+        .modal-card { background: white; width: 100%; max-width: 350px; border-radius: 16px; padding: 30px; }
+        .secure-input {
+            width: 100%; padding: 12px; margin-top: 5px; border: 2px solid var(--border-color);
+            border-radius: 8px; font-size: 20px; text-align: center; letter-spacing: 5px; outline: none;
+        }
+        .secure-input:focus { border-color: var(--danger-color); }
+        .cancel-btn { flex: 1; padding: 12px; background: #f1f5f9; color: #64748b; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .confirm-danger-btn { flex: 1; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        @media print {
+            .sidebar, .controls-bar, .pagination, .btn-group { display: none !important; }
+            .main-content { padding: 0; }
+            .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="logo-circle">
+                <img id="sidebarLogo" src="302020444_491445399653674_4531561179769409846_n.png" alt="SJSFI Logo" onerror="this.src='https://via.placeholder.com/45/27ae60/ffffff?text=SJ'">
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">SJSFI</span>
+                <span class="brand-subtitle">Library Attendance</span>
+            </div>
+        </div>
+        <nav>
+            <a href="attendance.html" class="menu-item"><i class='bx bx-scan'></i> Attendance Scanner</a>
+            <a href="manage.html" class="menu-item"><i class='bx bx-user-pin'></i> Student Roster</a>
+            <a href="reports.html" class="menu-item active"><i class='bx bx-bar-chart-alt-2'></i> Reports</a>
+            <a href="add-students.html" class="menu-item"><i class='bx bxs-user-detail'></i> Add Students</a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <div class="header">
+            <h1>Reports</h1>
+        </div>
+
+
+
+<div class="control-panel-card">
+    
+    <div class="control-section">
+        <h4 class="control-label">
+            <i class='bx bx-data'></i> Viewing School Year
+        </h4>
+        <div class="year-select-wrapper">
+            <i class='bx bx-calendar-event'></i>
+            <select id="archiveSelect" onchange="handleYearChange()">
+                <option value="current">Current Year (Live)</option>
+                </select>
+            <i class='bx bx-chevron-down'></i>
+        </div>
+    </div>
+
+    <div class="control-section">
+        <h4 class="control-label" style="color: var(--danger-color);">
+            <i class='bx bx-error-circle'></i> System Administration
+        </h4>
+<div id="lockedView" class="danger-zone" style="justify-content: center; background: rgba(30, 41, 59, 0.05); border-color: rgba(30, 41, 59, 0.2);">
+            <button onclick="promptUnlock()" class="unlock-btn">
+                <i class='bx bx-key' style="font-size: 20px;"></i> Unlock Admin Controls
+            </button>
+        </div>
+
+        <div id="unlockedView" class="danger-zone" style="display: none;">
+            <input type="text" id="newYearInput" class="archive-input" placeholder="e.g. 2026_2027">
+            <button onclick="executeArchive()" class="archive-btn">
+                <i class='bx bx-archive-in'></i> Archive
+            </button>
+            <button onclick="lockControls()" class="re-lock-btn" title="Lock Controls">
+                <i class='bx bxs-lock-open-alt'></i>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+        <div class="card">
+            <div class="card-header"><i class='bx bx-history'></i> Attendance Logs</div>
+            <p class="card-desc">View and export scan events for a specific date or date range.</p>
+            <div class="controls-bar">
+                <input type="date" id="logStart">
+                <span style="font-weight: 700; font-size: 13px;">to</span>
+                <input type="date" id="logEnd">
+                <button class="btn-view" onclick="loadLogs()">View Logs</button>
+                
+                <button class="btn-pdf" onclick="exportLogsPDF()"><i class='bx bxs-file-pdf'></i> PDF</button>
+
+
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Student Name</th><th>Grade</th><th>Log Type</th><th>Time / Date</th></tr>
+                    </thead>
+                    <tbody id="logsTable">
+                        <tr><td colspan="4" style="text-align:center; padding: 20px; color: var(--text-secondary);">Select date range and click View.</td></tr>
+                    </tbody>
+                </table>
+                <div class="pagination">
+                    <span id="pageInfo">Showing 0 records</span>
+                    <div style="display:flex; gap: 5px;">
+                        <button id="prevBtn" class="page-btn" onclick="changePage(-1)" disabled>Prev</button>
+                        <button id="nextBtn" class="page-btn" onclick="changePage(1)" disabled>Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class='bx bx-calculator'></i> Time Summary</div>
+            <p class="card-desc">Total computed library hours per student.</p>
+            <div class="controls-bar">
+                <input type="date" id="sumStart">
+                <span style="font-weight: 700; font-size: 13px;">to</span>
+                <input type="date" id="sumEnd">
+                <button class="btn-view" onclick="loadSummary()">Compute</button>
+                
+                <button class="btn-pdf" onclick="exportSummaryPDF()"><i class='bx bxs-file-pdf'></i> PDF</button>
+
+            </div>
+            <div class="table-wrap">
+                <table id="fullSummaryTable">
+                    <thead>
+                        <tr><th>Student Name</th><th>Grade Level</th><th>Total Time</th></tr>
+                    </thead>
+                    <tbody id="summaryTable">
+                        <tr><td colspan="3" style="text-align:center; padding: 20px; color: var(--text-secondary);">Select range and click Compute.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+
+    <div id="adminSecurityModal" class="modal-overlay">
+        <div class="modal-card">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <i class='bx bx-shield-quarter' style="font-size: 40px; color: var(--danger-color);"></i>
+                <h3 style="margin: 10px 0 5px 0; color: var(--primary-dark);">Admin Authorization</h3>
+                <p style="margin: 0; color: var(--text-secondary); font-size: 13px;">Enter your PIN to unlock.</p>
+            </div>
+            
+            <label style="font-size: 12px; font-weight: bold; color: var(--text-secondary);">MASTER PIN</label>
+            <input type="password" id="adminPinInput" placeholder="••••••" class="secure-input">
+            <p id="pinError" style="color: var(--danger-color); font-size: 12px; font-weight: bold; margin-top: 8px; display: none;"><i class='bx bx-error'></i> Incorrect PIN</p>
+
+            <div style="display: flex; gap: 10px; margin-top: 25px;">
+                <button onclick="closeSecurityModal()" class="cancel-btn">Cancel</button>
+                <button onclick="verifyPinAndUnlock()" class="confirm-danger-btn">Verify & Unlock</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+        // === GLOBAL MEMORY ===
+        let currentLogsData = [];
+        let currentSummaryData = [];
+        let currentPage = 1;
+        const rowsPerPage = 10; 
+        
+        // This will hold the encoded image data so PDF never loses the picture!
+        let base64Logo = ""; 
+
+        // === PAGE INITIALIZATION (Merged perfectly) ===
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 1. Setup Dates
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const formattedToday = `${year}-${month}-${day}`;
+
+            const dateInputs = ['logStart', 'logEnd', 'sumStart', 'sumEnd'];
+            dateInputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = formattedToday;
+                    el.setAttribute("max", formattedToday);
+                }
+            });
+
+            // 2. Pre-load the Logo for the PDF
+            try {
+                const logoImg = document.getElementById('sidebarLogo'); 
+                if (logoImg) {
+                    const response = await fetch(logoImg.src);
+                    const blob = await response.blob();
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        base64Logo = reader.result; 
+                    };
+                    reader.readAsDataURL(blob);
+                }
+            } catch (error) {
+                console.error("Could not load base64 logo", error);
+            }
+
+            // 3. Setup Archives & Load Data
+            await loadArchiveUI();
+            const sessionYear = await window.api.getActiveSessionYear();
+            
+            const select = document.getElementById('archiveSelect');
+            if (select) {
+                select.value = sessionYear;
+                const label = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : "Live";
+                updateHeaderIndicator(sessionYear, label);
+            }
+
+            // 4. ✨ THE FIX: Show empty state instead of auto-loading!
+            const logsTable = document.getElementById('logsTable');
+            const sumTable = document.getElementById('summaryTable');
+            
+            if (logsTable) {
+                logsTable.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 40px; color: var(--text-secondary);"><i class="bx bx-list-ul" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Click "View Logs" to load data.</td></tr>';
+            }
+            if (sumTable) {
+                sumTable.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 40px; color: var(--text-secondary);"><i class="bx bx-calculator" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Click "Compute" to load summary.</td></tr>';
+            }
+        });
+
+        // ==========================================
+        // SECTION 1: LOGS LOGIC & EXPORTS
+        // ==========================================
+        async function loadLogs() {
+            const start = document.getElementById('logStart').value;
+            const end = document.getElementById('logEnd').value;
+            const today = new Date().toISOString().split('T')[0];
+
+            if (end > today) { alert("End Date cannot be in the future!"); return; }
+            if (start > end) { alert("Start Date cannot be after End Date!"); return; }
+
+            const response = await window.api.getLogsRange(start, end);
+            if(response.success) {
+                currentLogsData = response.data;
+                currentPage = 1;
+                renderLogsTable();
+            }
+        }
+
+        function renderLogsTable() {
+            const tbody = document.getElementById('logsTable');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            if(currentLogsData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px;">No logs for this range.</td></tr>';
+                return;
+            }
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            
+            currentLogsData.slice(start, end).forEach(log => {
+                const badge = log.log_type.includes('IN') ? 'badge-in' : 'badge-out';
+                const dateObj = new Date(log.timestamp);
+                const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dateStr = dateObj.toLocaleDateString();
+                
+                tbody.innerHTML += `<tr>
+                    <td><strong style="color: var(--primary-dark);">${log.full_name}</strong></td>
+                    <td>Grade ${log.grade_level}</td>
+                    <td><span class="badge ${badge}">${log.log_type}</span></td>
+                    <td style="font-weight:700; font-family: monospace;">${dateStr} ${timeStr}</td>
+                </tr>`;
+            });
+            
+            const totalPages = Math.ceil(currentLogsData.length / rowsPerPage);
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            if (pageInfo) pageInfo.innerText = `Page ${currentPage} of ${totalPages || 1}`;
+            if (prevBtn) prevBtn.disabled = currentPage === 1;
+            if (nextBtn) nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+        }
+
+        function changePage(dir) { currentPage += dir; renderLogsTable(); }
+
+        // --- PDF LOGS ---
+        async function exportLogsPDF() {
+            const start = document.getElementById('logStart').value;
+            const end = document.getElementById('logEnd').value;
+
+            if (currentLogsData.length === 0) {
+                alert("Please load the data before exporting!"); return;
+            }
+
+            let fullTableRows = "";
+            currentLogsData.forEach(log => {
+                const dateObj = new Date(log.timestamp);
+                const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const dateStr = dateObj.toLocaleDateString();
+                const typeColor = log.log_type.includes('IN') ? '#27ae60' : '#d63031';
+                
+                fullTableRows += `<tr>
+                    <td><b>${log.full_name}</b></td>
+                    <td>Grade ${log.grade_level}</td>
+                    <td style="color: ${typeColor}; font-weight: bold;">${log.log_type}</td>
+                    <td>${dateStr} ${timeStr}</td>
+                </tr>`;
+            });
+
+            const imageTag = base64Logo ? `<img src="${base64Logo}" width="80" height="80" style="margin-bottom: 10px; object-fit: contain;">` : '';
+
+const reportHTML = `
+                <html>
+                <head>
+                    <style>
+                        /* --- GLOBAL PRINT SETTINGS --- */
+                        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #000; margin: 0; }
+                        
+                        /* --- SCHOOL LETTERHEAD DESIGN --- */
+                        .school-header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 15px;
+                            margin-bottom: 20px;
+                            padding-bottom: 15px;
+                        }
+                        .logo-container img {
+                            width: 85px;
+                            height: 85px;
+                            object-fit: contain;
+                        }
+                        .text-container {
+                            display: flex;
+                            flex-direction: column;
+                        }
+                        .chinese-text {
+                            font-size: 16px;
+                            font-weight: bold;
+                            margin-bottom: 2px;
+                            color: #000;
+                        }
+                        .school-name {
+                            font-size: 24px;
+                            font-family: 'Times New Roman', serif; /* Serif font to match the official letterhead */
+                            font-weight: 800;
+                            margin: 0;
+                            color: #000;
+                            border-bottom: 2px solid #1e8449; /* The green underline */
+                            padding-bottom: 4px;
+                            margin-bottom: 4px;
+                            letter-spacing: 0.5px;
+                        }
+                        .contact-info {
+                            font-size: 11px;
+                            font-family: Arial, sans-serif;
+                            line-height: 1.4;
+                            color: #000;
+                        }
+
+                        /* --- REPORT TITLE --- */
+                        .report-title { text-align: center; margin-bottom: 20px; }
+                        .report-title h2 { margin: 0; color: #1e8449; font-size: 18px; text-transform: uppercase; }
+                        .report-title p { margin: 5px 0 0 0; font-size: 12px; font-weight: bold; color: #555; }
+
+                        /* --- TABLE STYLES --- */
+                        table { width: 100%; border-collapse: collapse; }
+                        th { background-color: #f3faef; border: 1px solid #d1e8d8; padding: 10px; text-align: left; font-size: 12px; color: #1e8449; }
+                        td { border: 1px solid #d1e8d8; padding: 8px 10px; font-size: 12px; }
+
+                        /* --- 🌟 REPEATING PDF MAGIC 🌟 --- */
+                        @media print {
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        
+                        .sig-container {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: flex-end;
+                            padding-top: 40px; /* Space between table data and signature */
+                        }
+                        .sig-box { text-align: center; }
+                        .sig-line {
+                            border-bottom: 1px solid #000;
+                            width: 180px;
+                            height: 30px; /* Blank space above the line for the actual pen signature */
+                            margin-bottom: 5px;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="school-header">
+                        <div class="logo-container">
+                            ${imageTag}
+                        </div>
+                        <div class="text-container">
+                            <span class="chinese-text">三寶顏忠義中學</span>
+                            <h1 class="school-name">SAINT JOSEPH SCHOOL FOUNDATION, INC.</h1>
+                            <div class="contact-info">
+                                Gov. Camins Avenue P.O Box 210 7000 Zamboanga City<br>
+                                Tel. No. (062) 991-6675 / Fax No. (062) 993-2231
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-title">
+                        <h2>Attendance Logs Report</h2>
+                        <p>Period: <b>${start}</b> to <b>${end}</b></p>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr><th>Student Name</th><th>Grade Level</th><th>Log Type</th><th>Time / Date</th></tr>
+                        </thead>
+                        
+                        <tbody>
+                            ${fullTableRows}
+                        </tbody>
+                        
+                        <tfoot>
+                            <tr>
+                                <td colspan="4" style="border: none;">
+                                    <div class="sig-container">
+                                        <div class="sig-box">
+                                            <div class="sig-line"></div>
+                                            <b style="font-size: 12px;">Librarian Signature</b>
+                                        </div>
+                                        <div style="font-size: 11px; color: #555;">
+                                            Generated: ${new Date().toLocaleDateString()}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const fileName = `Library_Logs_${start}_to_${end}.pdf`;
+            const result = await window.api.generatePDF(fileName, reportHTML); 
+            if (result.success) alert("Logs PDF Saved Successfully!");
+        }
+
+        // ==========================================
+        // SECTION 2: SUMMARY LOGIC & EXPORTS
+        // ==========================================
+        async function loadSummary() {
+            const start = document.getElementById('sumStart').value;
+            const end = document.getElementById('sumEnd').value;
+            const today = new Date().toISOString().split('T')[0];
+
+            if (end > today) { alert("End Date cannot be in the future!"); return; }
+            if (start > end) { alert("Start Date cannot be after End Date!"); return; }
+
+            const response = await window.api.getLogsRange(start, end);
+            const tbody = document.getElementById('summaryTable');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            currentSummaryData = []; 
+
+            if(response.success && response.data.length > 0) {
+                const summary = {};
+                response.data.forEach(log => {
+                    if(!summary[log.id]) summary[log.id] = { name: log.full_name, grade: log.grade_level, total: 0, lastIn: null };
+                    if(log.log_type.includes('IN')) summary[log.id].lastIn = new Date(log.timestamp);
+                    else if(log.log_type.includes('OUT') && summary[log.id].lastIn) {
+                        summary[log.id].total += (new Date(log.timestamp) - summary[log.id].lastIn);
+                        summary[log.id].lastIn = null;
+                    }
+                });
+                
+                Object.values(summary).forEach(s => {
+                    const hours = Math.floor(s.total / 3600000);
+                    const mins = Math.floor((s.total % 3600000) / 60000);
+                    const timeString = `${hours}h ${mins}m`;
+                    
+                    currentSummaryData.push({ name: s.name, grade: s.grade, time: timeString });
+                    
+                    tbody.innerHTML += `<tr>
+                        <td><strong style="color: var(--primary-dark);">${s.name}</strong></td>
+                        <td>Grade ${s.grade}</td>
+                        <td><strong style="color: var(--primary-color);">${timeString}</strong></td>
+                    </tr>`;
+                });
+            } else { 
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 20px;">No data found.</td></tr>'; 
+            }
+        }
+
+        // --- PDF SUMMARY ---
+        async function exportSummaryPDF() {
+            const start = document.getElementById('sumStart').value;
+            const end = document.getElementById('sumEnd').value;
+
+            if (currentSummaryData.length === 0) {
+                alert("Please click 'Compute' to load the data before exporting!"); return;
+            }
+
+            let fullTableRows = "";
+            currentSummaryData.forEach(row => {
+                fullTableRows += `<tr>
+                    <td><b>${row.name}</b></td>
+                    <td>Grade ${row.grade}</td>
+                    <td style="color: #1e8449; font-weight: bold;">${row.time}</td>
+                </tr>`;
+            });
+
+            const imageTag = base64Logo ? `<img src="${base64Logo}" width="80" height="80" style="margin-bottom: 10px; object-fit: contain;">` : '';
+
+const reportHTML = `
+                <html>
+                <head>
+                    <style>
+                        /* --- GLOBAL PRINT SETTINGS --- */
+                        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #000; margin: 0; }
+                        
+                        /* --- SCHOOL LETTERHEAD DESIGN --- */
+                        .school-header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 15px;
+                            margin-bottom: 20px;
+                            padding-bottom: 15px;
+                        }
+                        .logo-container img {
+                            width: 85px;
+                            height: 85px;
+                            object-fit: contain;
+                        }
+                        .text-container {
+                            display: flex;
+                            flex-direction: column;
+                        }
+                        .chinese-text {
+                            font-size: 16px;
+                            font-weight: bold;
+                            margin-bottom: 2px;
+                            color: #000;
+                        }
+                        .school-name {
+                            font-size: 24px;
+                            font-family: 'Times New Roman', serif;
+                            font-weight: 800;
+                            margin: 0;
+                            color: #000;
+                            border-bottom: 2px solid #1e8449; /* Green underline */
+                            padding-bottom: 4px;
+                            margin-bottom: 4px;
+                            letter-spacing: 0.5px;
+                        }
+                        .contact-info {
+                            font-size: 11px;
+                            font-family: Arial, sans-serif;
+                            line-height: 1.4;
+                            color: #000;
+                        }
+
+                        /* --- REPORT TITLE --- */
+                        .report-title { text-align: center; margin-bottom: 20px; }
+                        .report-title h2 { margin: 0; color: #1e8449; font-size: 18px; text-transform: uppercase; }
+                        .report-title p { margin: 5px 0 0 0; font-size: 12px; font-weight: bold; color: #555; }
+
+                        /* --- TABLE STYLES --- */
+                        table { width: 100%; border-collapse: collapse; }
+                        th { background-color: #f3faef; border: 1px solid #d1e8d8; padding: 10px; text-align: left; font-size: 12px; color: #1e8449; }
+                        td { border: 1px solid #d1e8d8; padding: 8px 10px; font-size: 12px; }
+
+                        /* --- 🌟 REPEATING PDF MAGIC 🌟 --- */
+                        @media print {
+                            thead { display: table-header-group; }
+                            tfoot { display: table-footer-group; }
+                        }
+                        
+                        .sig-container {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: flex-end;
+                            padding-top: 40px; 
+                        }
+                        .sig-box { text-align: center; }
+                        .sig-line {
+                            border-bottom: 1px solid #000;
+                            width: 180px;
+                            height: 30px; 
+                            margin-bottom: 5px;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="school-header">
+                        <div class="logo-container">
+                            ${imageTag}
+                        </div>
+                        <div class="text-container">
+                            <span class="chinese-text">三寶顏忠義中學</span>
+                            <h1 class="school-name">SAINT JOSEPH SCHOOL FOUNDATION, INC.</h1>
+                            <div class="contact-info">
+                                Gov. Camins Avenue P.O Box 210 7000 Zamboanga City<br>
+                                Tel. No. (062) 991-6675 / Fax No. (062) 993-2231
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-title">
+                        <h2>Time Summary Report</h2>
+                        <p>Period: <b>${start}</b> to <b>${end}</b></p>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr><th>Student Name</th><th>Grade Level</th><th>Total Library Time</th></tr>
+                        </thead>
+                        
+                        <tbody>
+                            ${fullTableRows}
+                        </tbody>
+                        
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" style="border: none;">
+                                    <div class="sig-container">
+                                        <div class="sig-box">
+                                            <div class="sig-line"></div>
+                                            <b style="font-size: 12px;">Librarian Signature</b>
+                                        </div>
+                                        <div style="font-size: 11px; color: #555;">
+                                            Generated: ${new Date().toLocaleDateString()}
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            const fileName = `Library_Summary_${start}_to_${end}.pdf`;
+            const result = await window.api.generatePDF(fileName, reportHTML);
+            if (result.success) alert("Summary PDF Saved Successfully!");
+        }
+
+        // ==========================================
+        // SECTION 3: ARCHIVE UI LOGIC
+        // ==========================================
+        function updateHeaderIndicator(fileName, label) {
+            const headerTitle = document.querySelector('.header h1');
+            if(!headerTitle) return;
+
+            if(fileName === 'current') {
+                headerTitle.innerHTML = `Reports <span style="font-size: 13px; background: var(--primary-color); color: white; padding: 4px 12px; border-radius: 20px; margin-left: 10px; vertical-align: middle; font-weight: 600;">LIVE DATA</span>`;
+            } else {
+                headerTitle.innerHTML = `Reports <span style="font-size: 13px; background: #f39c12; color: white; padding: 4px 12px; border-radius: 20px; margin-left: 10px; vertical-align: middle; font-weight: 600;">ARCHIVE: ${label}</span>`;
+            }
+        }
+
+        async function loadArchiveUI() {
+            const select = document.getElementById('archiveSelect');
+            if (!select) return;
+            const archives = await window.api.getArchives();
+            
+            select.innerHTML = `<option value="current">Current Year (Live)</option>`;
+            
+            archives.forEach(arc => {
+                const option = document.createElement('option');
+                option.value = arc.fileName;
+                option.innerText = arc.label;
+                select.appendChild(option);
+            });
+        }
+
+        async function handleYearChange() {
+            const select = document.getElementById('archiveSelect');
+            if (!select) return;
+            
+            const fileName = select.value;
+            const label = select.options[select.selectedIndex].text;
+
+            const logsTable = document.getElementById('logsTable');
+            const sumTable = document.getElementById('summaryTable');
+            
+            // Show switching state
+            if (logsTable) logsTable.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 40px;">Switching source...</td></tr>';
+            if (sumTable) sumTable.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 40px;">Recalculating...</td></tr>';
+
+            currentLogsData = [];
+            currentSummaryData = [];
+
+            await window.api.switchReportDb(fileName);
+            updateHeaderIndicator(fileName, label);
+
+            // ✨ THE FIX: Show empty state after switching archives instead of auto-loading
+            if (logsTable) {
+                logsTable.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 40px; color: var(--text-secondary);"><i class="bx bx-list-ul" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Click "View Logs" to load data for this archive.</td></tr>';
+            }
+            if (sumTable) {
+                sumTable.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 40px; color: var(--text-secondary);"><i class="bx bx-calculator" style="font-size: 24px; display: block; margin-bottom: 8px;"></i> Click "Compute" to load summary for this archive.</td></tr>';
+            }
+            
+            console.log("Database Sync Active: " + label);
+        }
+
+
+        const MASTER_PIN = "123456"; // Change this to your secret PIN
+
+        // 1. Show Modal
+        function promptUnlock() {
+            document.getElementById('adminSecurityModal').style.display = 'flex';
+            document.getElementById('adminPinInput').value = ''; 
+            document.getElementById('pinError').style.display = 'none';
+            document.getElementById('adminPinInput').focus();
+        }
+
+        // 2. Hide Modal
+        function closeSecurityModal() {
+            document.getElementById('adminSecurityModal').style.display = 'none';
+        }
+
+        // 3. Check PIN
+        function verifyPinAndUnlock() {
+            if (document.getElementById('adminPinInput').value !== MASTER_PIN) {
+                document.getElementById('pinError').style.display = 'block';
+                document.getElementById('adminPinInput').value = '';
+                return; 
+            }
+            // Success! Unlock the vault
+            closeSecurityModal();
+            document.getElementById('lockedView').style.display = 'none';
+            document.getElementById('unlockedView').style.display = 'flex';
+        }
+
+        // 4. Manually re-lock
+        function lockControls() {
+            document.getElementById('unlockedView').style.display = 'none';
+            document.getElementById('lockedView').style.display = 'flex';
+            document.getElementById('newYearInput').value = ''; 
+        }
+
+        // 5. Execute Archive
+        async function executeArchive() {
+            const yearInputObj = document.getElementById('newYearInput');
+            const yearInput = yearInputObj.value.trim();
+
+            if (!yearInput) return alert("Please type a year format like 2026_2027");
+
+            if (confirm(`CRITICAL: This will archive the current data as ${yearInput}. Continue?`)) {
+                const result = await window.api.archiveSchoolYear(yearInput);
+                
+                if (result.success) {
+                    alert("Archive Successful!");
+                    yearInputObj.value = '';
+                    await loadArchiveUI(); 
+                    document.getElementById('archiveSelect').value = 'current'; 
+                    await handleYearChange(); 
+                    lockControls(); // Auto-lock when done!
+                } else {
+                    alert("Error: " + result.error);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
