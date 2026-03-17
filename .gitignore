@@ -1,0 +1,21 @@
+# Node dependencies (This is the massive folder we want to skip!)
+node_modules/
+
+# Database files (This keeps your SJSFI student records safe and off the internet)
+*.db
+*.sqlite
+*.sqlite3
+
+# Electron build folders (We will need to ignore these later when making the .exe)
+dist/
+out/
+build/
+release/
+
+# Log files
+npm-debug.log*
+*.log
+
+# OS junk files
+.DS_Store
+Thumbs.db

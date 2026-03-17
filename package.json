@@ -1,0 +1,19 @@
+{
+  "name": "student-attendance-system",
+  "version": "1.0.0",
+  "description": "Desktop-based Student Attendance System",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^34.1.1",
+    "electron-rebuild": "^3.2.9"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.6.2"
+  }
+}

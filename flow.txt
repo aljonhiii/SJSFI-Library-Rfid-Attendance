@@ -1,0 +1,89 @@
+"I want to build a desktop-based Student Attendance System (Manual Input First).
+The system should allow administrators to manage student records and manually record time-in and time-out. RFID support may be added later, but the first version must work fully using manual input.
+🔹 Tech Stack
+Desktop Framework: Electron
+Backend Runtime: Node.js
+Frontend: HTML, CSS, JavaScript
+Database: SQLite
+Packaging: electron-builder
+🔹 System Requirements
+✅ Add Student Page
+I want a page where the admin can:
+
+Add, edit, and delete student records.
+Store the following fields:
+Profile Picture
+Full Name
+Grade Level
+Status (Boolean)
+Default value = 0 (OUT)
+1 = IN
+Student ID or Code (must be unique; future-ready for RFID)
+Table Requirements:
+
+Display all students in table form.
+Include search and filter.
+Pagination is optional but preferred.
+No need for single-record detail view.
+✅ Manual Attendance Input Page
+I want real-time attendance logging using manual input first.
+Workflow:
+
+User manually enters Student ID (or selects student from list).
+System searches student by the entered ID.
+System records timestamp.
+System toggles status:
+If OUT → change to IN
+If IN → change to OUT
+System displays:
+Student picture
+Name
+Grade
+Updated status (IN/OUT)
+Timestamp
+Important:
+
+Handle unknown student IDs.
+Prevent rapid duplicate submissions (debounce recommended).
+Keep the design ready for future RFID integration.
+✅ Summary Page
+Part 1: Daily Record
+I want to:
+
+Select a date.
+View all attendance logs for that date.
+Display in table format:
+Student Name
+Grade
+Time In/Out
+Status
+Include printable daily report.
+Part 2: Time Summary
+I want to:
+
+Input Start Date and End Date.
+See computed totals:
+Total time per student
+Daily totals
+Weekly totals
+Monthly totals
+Include printable summary report.
+🔹 Security Requirements
+Use parameterized SQL queries.
+Validate all inputs.
+Ensure database integrity.
+Prevent duplicate attendance logging.
+🔹 Expected Output
+Clean and responsive desktop UI
+Working student CRUD
+Functional manual attendance logging
+Accurate time tracking
+Printable reports
+Well-structured code
+Optional Features (nice to have):
+
+Sound on successful time-in/out
+Visual feedback animation
+Export to Excel/PDF
+Admin login system
+Future-ready RFID integration"
