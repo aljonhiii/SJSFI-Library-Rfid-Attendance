@@ -1,12 +1,18 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const sqlite = require('better-sqlite3');
 const dbManager = require('./database.js'); // Dual-Connection Manager
 
-// ==========================================
+
+const log = require('electron-log');
+
+
+
+
+
 // 1. GLOBAL PATHS & STATE
-// ==========================================
+
 let activeYearFile = 'current';
 
 // Moving UP one folder to find the 'data' directory (Based on your working setup)
@@ -15,31 +21,98 @@ const liveDbPath = path.join(dataDir, 'attendance.db');
 const archiveDir = path.join(__dirname, '..', 'archive'); 
 
 
+// 1. Format and Size Limits
+log.transports.file.format = '[{y}-{m}-{d} {h}:{i}:{s}] [{level}] {text}';
+log.transports.file.maxSize = 5 * 1024 * 1024; // Clears after 5MB
 
-// ==========================================
-// 2. WINDOW CREATION (This was missing!)
-// ==========================================
+
+function getFriendlyError(error) {
+    const errorString = String(error.message || error);
+    if (errorString.includes('SQLITE_BUSY')) return "The database is busy right now. Please wait one second and scan again.";
+    if (errorString.includes('no such column')) return "System update needed: The database is missing a column.";
+    if (errorString.includes('EPERM')) return "Windows Security blocked the save. Please save to the Desktop.";
+    if (errorString.includes('undefined') || errorString.includes('null')) return "The scanner read a barcode, but that student does not exist.";
+    if (errorString.includes('ENOENT')) return "The system tried to open a file that doesn't exist.";
+    return "Unknown System Error: " + errorString; 
+}
+
+// 2. Catch Silent Crashes
+process.on('uncaughtException', (error) => log.error('CRITICAL CRASH:', error));
+process.on('unhandledRejection', (error) => log.error('PROMISE REJECTION:', error));
+
+// 3. Let Frontend Open the File
+ipcMain.handle('open-log-file', async () => {
+    try {
+        await shell.openPath(log.transports.file.getFile().path);
+        return { success: true };
+    } catch (error) {
+        log.error("Failed to open log file:", error);
+        return { success: false };
+    }
+});
+
+
+
+log.info("🚀 SJSFI Library System Booted Up Successfully!");
+
+// 2. WINDOW CREATION 
+
 function createWindow() {
     const mainWindow = new BrowserWindow({
-        width: 1100, height: 800,
+        width: 1200, height: 800,
+        
+        // We start locked down because the first page is attendance.html
+        kiosk: true,              
+        autoHideMenuBar: true,    
+        alwaysOnTop: true,        
+        
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
-            webSecurity: false // Allows loading local images
+            webSecurity: false 
         }
     });
+
+    // ==========================================
+    // 🚦 THE KIOSK TOGGLE LOGIC 🚦
+    // ==========================================
+    // Every time the page changes, Electron checks the URL
+    mainWindow.webContents.on('did-navigate', (event, url) => {
+        
+        if (url.includes('attendance.html')) {
+            // 🔒 LOCK IT DOWN: Student Scanner
+            console.log("Scanner active: Locking to Kiosk Mode");
+            mainWindow.setKiosk(true);
+            mainWindow.setAlwaysOnTop(true);
+        } else {
+            // 🔓 UNLOCK IT: Admin Dashboard (reports.html, etc.)
+            console.log("Admin active: Unlocking normal window");
+            mainWindow.setKiosk(false);
+            mainWindow.setAlwaysOnTop(false);
+            mainWindow.maximize(); // Makes it a normal, maximize window with the "X" to close!
+        }
+    });
+    // ==========================================
+
     mainWindow.loadFile(path.join(__dirname, 'attendance.html'));
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+    createWindow();
+
+    // The emergency exit (Just in case!)
+    globalShortcut.register('CommandOrControl+Shift+Q', () => {
+        app.quit();
+    });
+});
 
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
 });
 
-// ==========================================
+
 // 3. SCANNER LOGIC (Session-Aware)
-// ==========================================
+
 ipcMain.handle('process-attendance', async (event, code) => {
     if (dbManager.getIsArchiving()) return { success: false, error: "System is archiving. Please wait." };
 
@@ -51,13 +124,17 @@ ipcMain.handle('process-attendance', async (event, code) => {
 
     try {
         const db = dbManager.getReportDb(); 
-        
+
+    
+
         // 1. TRACKING: See exactly what the scanner sent
         console.log(`\n📡 SCAN RECEIVED: [${code}] (Length: ${code.length})`);
+
 
         // 2. Exact Match Search
         let student = db.prepare("SELECT * FROM students WHERE student_code = ?").get(code);
         
+    
         // 3. SMART FALLBACK: If exact match fails, try ignoring spaces and invisible characters
         if (!student) {
             console.log("⚠️ Exact match failed. Trying Fuzzy Search...");
@@ -97,21 +174,34 @@ ipcMain.handle('process-attendance', async (event, code) => {
             profilePic: student.profile_pic,
             studentCode: student.student_code
         };
-    } catch (err) {
-        console.error("Scan Error:", err);
-        return { success: false, error: "Database error during scan." };
+    } catch (error) {
+// 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };
     }
 });
 
-// ==========================================
+
 // 4. STUDENT CRUD (Add, Edit, Delete, Get)
-// ==========================================
+
 ipcMain.handle('get-students', async () => {
     try {
         const db = dbManager.getReportDb(); // Supports Archives
         const rows = db.prepare(`SELECT * FROM students WHERE status = 1 ORDER BY id DESC`).all();
         return { success: true, data: rows };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error)
+{// 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };; 
+    }
 });
 
 ipcMain.handle('add-student', async (event, studentData) => {
@@ -131,7 +221,13 @@ ipcMain.handle('add-student', async (event, studentData) => {
         const stmt = db.prepare(`INSERT INTO students (student_code, full_name, grade_level, profile_pic, status, addedAt) VALUES (?, ?, ?, ?, ?, ?)`);
         const info = stmt.run(student_code, full_name, grade_level, savedPicPath, status ? 1 : 0, addedAt);
         return { success: true, id: info.lastInsertRowid };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage }; }
 });
 
 ipcMain.handle('edit-student', async (event, studentData) => {
@@ -159,7 +255,13 @@ ipcMain.handle('edit-student', async (event, studentData) => {
               .run(full_name, grade_level, status ? 1 : 0, id);
         }
         return { success: true };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage }; }
 });
 
 ipcMain.handle('delete-student', async (event, id) => {
@@ -181,9 +283,14 @@ ipcMain.handle('delete-student', async (event, id) => {
             console.log("⚠️ Warning: No student found with that ID.");
             return { success: false, error: "Student not found." };
         }
-    } catch (err) { 
-        console.error("❌ Database Error:", err.message);
-        return { success: false, error: err.message }; 
+    } catch (error) { 
+// 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };
     }
 });
 
@@ -195,13 +302,19 @@ ipcMain.handle('restore-student', async (event, id) => {
         db.prepare(`UPDATE students SET status = 1, deletedAt = NULL WHERE id = ?`).run(id);
         
         return { success: true };
-    } catch (err) { 
-        return { success: false, error: err.message }; 
+    } catch (error) { 
+// 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage }; 
     }
 });
 
 
-// Inside main.js
+
 
 ipcMain.handle('get-deleted-students', async () => {
     try {
@@ -215,15 +328,20 @@ ipcMain.handle('get-deleted-students', async () => {
         `).all();
         
         return { success: true, data: rows };
-    } catch (err) {
-        console.error("Database Error:", err);
-        return { success: false, error: err.message };
+    } catch (error) {
+// 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };
     }
 });
 
-// ==========================================
+
 // 5. REPORTS & SESSION SWITCHING
-// ==========================================
+
 ipcMain.handle('get-logs', async (event, date) => {
     try {
         const db = dbManager.getReportDb(); 
@@ -235,7 +353,13 @@ ipcMain.handle('get-logs', async (event, date) => {
             WHERE DATE(attendance_logs.timestamp) = ? 
             ORDER BY attendance_logs.timestamp DESC`;
         return { success: true, data: db.prepare(query).all(date) };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };}
 });
 
 ipcMain.handle('get-logs-range', async (event, start, end) => {
@@ -249,7 +373,13 @@ ipcMain.handle('get-logs-range', async (event, start, end) => {
             WHERE DATE(attendance_logs.timestamp) BETWEEN ? AND ? 
             ORDER BY students.id, attendance_logs.timestamp ASC`;
         return { success: true, data: db.prepare(query).all(start, end) };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };}
 });
 
 // --- THIS IS WHAT MAKES YOUR ARCHIVE DROPDOWN WORK ---
@@ -283,9 +413,9 @@ ipcMain.handle('archive-school-year', async (event, schoolYearStr) => {
     return dbManager.archiveCurrentYear(schoolYearStr);
 });
 
-// ==========================================
+
 // 6. EXPORTS (PDF / CSV)
-// ==========================================
+
 ipcMain.handle('generate-clean-pdf', async (event, fileName, htmlContent) => {
     let workerWindow = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: false } });
     await workerWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
@@ -299,7 +429,13 @@ ipcMain.handle('generate-clean-pdf', async (event, fileName, htmlContent) => {
         fs.writeFileSync(filePath, data);
         workerWindow.close();
         return { success: true };
-    } catch (error) { workerWindow.close(); return { success: false, error: error.message }; }
+    } catch (error) { workerWindow.close(); // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage };}
 });
 
 ipcMain.handle('export-students-csv', async (event) => {
@@ -315,7 +451,13 @@ ipcMain.handle('export-students-csv', async (event) => {
         });
         if (filePath) { fs.writeFileSync(filePath, csvContent); return { success: true }; }
         return { success: false, error: 'Cancelled' };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage }; }
 });
 
 ipcMain.handle('import-students-csv', async (event) => {
@@ -386,7 +528,16 @@ const massImport = db.transaction((rows) => {
             return importCount;
         });
         return { success: true, count: massImport(lines) };
-    } catch (err) { return { success: false, error: err.message }; }
+    } catch (error) { // 1. We finally USE the tool right here! (This makes the warning disappear)
+        const friendlyMessage = getFriendlyError(error);
+
+        // 2. We log the beautifully translated message to the text file
+        log.error(`User Alert: ${friendlyMessage} | Tech Details: ${error.message}`);
+        
+        return { success: false, error: friendlyMessage }; }
 });
+
+
+
 
 

@@ -246,9 +246,36 @@
             .main-content { padding: 0; }
             .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
         }
+
+
+        /* === GLOBAL LOADING OVERLAY === */
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(15, 23, 42, 0.85); /* Dark blue/grey matching your modal */
+            backdrop-filter: blur(4px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; z-index: 99999;
+        }
+        #loading-overlay.hidden { display: none !important; }
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
+
+
+    <!-- GLOBAL LOADING OVERLAY -->
+    <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+        <h3 id="loading-text" style="margin-top: 20px; font-weight: 700; letter-spacing: 1px;">Processing...</h3>
+    </div>
 
     <aside class="sidebar">
         <div class="brand">
@@ -281,6 +308,9 @@
         <h4 class="control-label">
             <i class='bx bx-data'></i> Viewing School Year
         </h4>
+        <button onclick="window.api.openLogFile()" style="background: #34495e; color: white; border: none; padding: 12px 20px; border-radius: 10px; cursor: pointer; font-weight: 800; font-size: 14px; transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;">
+                <i class='bx bx-notepad'></i> View Logs
+            </button>
         <div class="year-select-wrapper">
             <i class='bx bx-calendar-event'></i>
             <select id="archiveSelect" onchange="handleYearChange()">
@@ -382,13 +412,15 @@
             <label style="font-size: 12px; font-weight: bold; color: var(--text-secondary);">MASTER PIN</label>
             <input type="password" id="adminPinInput" placeholder="••••••" class="secure-input">
             <p id="pinError" style="color: var(--danger-color); font-size: 12px; font-weight: bold; margin-top: 8px; display: none;"><i class='bx bx-error'></i> Incorrect PIN</p>
-
+            
             <div style="display: flex; gap: 10px; margin-top: 25px;">
                 <button onclick="closeSecurityModal()" class="cancel-btn">Cancel</button>
                 <button onclick="verifyPinAndUnlock()" class="confirm-danger-btn">Verify & Unlock</button>
             </div>
         </div>
     </div>
+
+
 
 <script>
         // === GLOBAL MEMORY ===
@@ -399,6 +431,21 @@
         
         // This will hold the encoded image data so PDF never loses the picture!
         let base64Logo = ""; 
+
+
+
+
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Turns on the loading screen and changes the text
+function showLoading(message = "Processing...") {
+    document.getElementById('loading-text').innerText = message;
+    document.getElementById('loading-overlay').classList.remove('hidden');
+}
+
+// Turns off the loading screen
+function hideLoading() {
+    document.getElementById('loading-overlay').classList.add('hidden');
+}
 
         // === PAGE INITIALIZATION (Merged perfectly) ===
         document.addEventListener('DOMContentLoaded', async () => {
@@ -460,7 +507,7 @@
         // ==========================================
         // SECTION 1: LOGS LOGIC & EXPORTS
         // ==========================================
-        async function loadLogs() {
+async function loadLogs() {
             const start = document.getElementById('logStart').value;
             const end = document.getElementById('logEnd').value;
             const today = new Date().toISOString().split('T')[0];
@@ -468,11 +515,17 @@
             if (end > today) { alert("End Date cannot be in the future!"); return; }
             if (start > end) { alert("Start Date cannot be after End Date!"); return; }
 
-            const response = await window.api.getLogsRange(start, end);
-            if(response.success) {
-                currentLogsData = response.data;
-                currentPage = 1;
-                renderLogsTable();
+            showLoading("Fetching Database Logs..."); // <-- SPINNER ON
+            try {
+                await sleep(300);
+                const response = await window.api.getLogsRange(start, end);
+                if(response.success) {
+                    currentLogsData = response.data;
+                    currentPage = 1;
+                    renderLogsTable();
+                }
+            } finally {
+                hideLoading(); // <-- SPINNER OFF
             }
         }
 
@@ -522,7 +575,10 @@
             if (currentLogsData.length === 0) {
                 alert("Please load the data before exporting!"); return;
             }
+            showLoading('Exporting Pdf for Logs...');
+            try{
 
+  
             let fullTableRows = "";
             currentLogsData.forEach(log => {
                 const dateObj = new Date(log.timestamp);
@@ -672,6 +728,9 @@ const reportHTML = `
             const fileName = `Library_Logs_${start}_to_${end}.pdf`;
             const result = await window.api.generatePDF(fileName, reportHTML); 
             if (result.success) alert("Logs PDF Saved Successfully!");
+            } finally{
+                hideLoading();
+            }
         }
 
         // ==========================================
@@ -730,6 +789,10 @@ const reportHTML = `
                 alert("Please click 'Compute' to load the data before exporting!"); return;
             }
 
+
+            showLoading('Exporting Pdf for Summary');
+            try{
+                        await sleep(2000);
             let fullTableRows = "";
             currentSummaryData.forEach(row => {
                 fullTableRows += `<tr>
@@ -873,6 +936,9 @@ const reportHTML = `
             const fileName = `Library_Summary_${start}_to_${end}.pdf`;
             const result = await window.api.generatePDF(fileName, reportHTML);
             if (result.success) alert("Summary PDF Saved Successfully!");
+            } finally{
+                hideLoading();
+            }
         }
 
         // ==========================================
@@ -913,7 +979,11 @@ const reportHTML = `
 
             const logsTable = document.getElementById('logsTable');
             const sumTable = document.getElementById('summaryTable');
-            
+
+
+            showLoading('Syncing the archive database....');
+            try{
+                        await sleep(1000);
             // Show switching state
             if (logsTable) logsTable.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 40px;">Switching source...</td></tr>';
             if (sumTable) sumTable.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 40px;">Recalculating...</td></tr>';
@@ -933,7 +1003,10 @@ const reportHTML = `
             }
             
             console.log("Database Sync Active: " + label);
+        } finally{
+            hideLoading();
         }
+        } 
 
 
         const MASTER_PIN = "123456"; // Change this to your secret PIN
@@ -976,11 +1049,18 @@ const reportHTML = `
             const yearInputObj = document.getElementById('newYearInput');
             const yearInput = yearInputObj.value.trim();
 
+
+
+
             if (!yearInput) return alert("Please type a year format like 2026_2027");
 
             if (confirm(`CRITICAL: This will archive the current data as ${yearInput}. Continue?`)) {
                 const result = await window.api.archiveSchoolYear(yearInput);
-                
+
+
+                showLoading('Archiving Database Please Wait...')
+                try{
+                            await sleep(2000);
                 if (result.success) {
                     alert("Archive Successful!");
                     yearInputObj.value = '';
@@ -991,6 +1071,9 @@ const reportHTML = `
                 } else {
                     alert("Error: " + result.error);
                 }
+            } finally{
+                hideLoading();
+            }
             }
         }
     </script>

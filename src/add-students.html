@@ -103,9 +103,35 @@
         .btn-modal:hover { background: var(--primary-dark); }
         .btn-modal.error-btn { background: var(--danger-color); }
         .btn-modal.error-btn:hover { background: #b02a2a; }
+
+
+                /* === GLOBAL LOADING OVERLAY === */
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(15, 23, 42, 0.85); /* Dark blue/grey matching your modal */
+            backdrop-filter: blur(4px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; z-index: 99999;
+        }
+        #loading-overlay.hidden { display: none !important; }
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
+
+
+        <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+        <h3 id="loading-text" style="margin-top: 20px; font-weight: 700; letter-spacing: 1px;">Processing...</h3>
+    </div>
 
     <aside class="sidebar">
         <div class="brand">
@@ -142,14 +168,14 @@
             
             <form id="addForm">
                 <div class="form-group">
-                    <label>Student ID / RFID Code (12 Digits)</label>
-                    <input type="text" id="code" placeholder="e.g. 123456789012" maxlength="12" autocomplete="off">
+                    <label>Student ID / RFID Code (10 Digits)</label>
+                    <input type="text" id="code" placeholder="" maxlength="12" autocomplete="off">
                     <span id="codeError" class="error-text"></span>
                 </div>
                 
                 <div class="form-group">
                     <label>Full Name</label>
-                    <input type="text" id="name" placeholder="e.g. Juan Dela Cruz" autocomplete="off">
+                    <input type="text" id="name" placeholder="" autocomplete="off">
                     <span id="nameError" class="error-text"></span>
                 </div>
 
@@ -157,8 +183,6 @@
                     <label>Grade Level</label>
                     <select id="grade">
                         <option value="" disabled selected>Select Grade</option>
-                        <option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option>
-                        <option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option>
                         <option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option>
                         <option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
                     </select>
@@ -192,18 +216,36 @@
     </div>
 
 <script>
+
+
+            const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Turns on the loading screen and changes the text
+function showLoading(message = "Processing...") {
+    document.getElementById('loading-text').innerText = message;
+    document.getElementById('loading-overlay').classList.remove('hidden');
+}
+
+// Turns off the loading screen
+function hideLoading() {
+    document.getElementById('loading-overlay').classList.add('hidden');
+}   
         // === CSV IMPORT LOGIC ===
         async function handleImportCSV() {
             if (confirm("Ready to import? The system will ignore duplicates and process your CSV file.")) {
                 const result = await window.api.importStudentsCSV();
-                
+
+                showLoading('Importing....');
+                try{
                 if (result.success) {
                     showModal('success', 'Import Complete', `Successfully imported ${result.count} students from the CSV file.`);
                 } else if (result.error !== 'Cancelled') {
                     showModal('error', 'Import Failed', result.error);
                 }
-            }
+            }  finally {
+            hideLoading();
         }
+        }
+    }
 
         // === LIVE IMAGE PREVIEW LOGIC ===
         document.getElementById('pf').addEventListener('change', function(e) {
@@ -251,6 +293,8 @@
 
         // === MODAL LOGIC ===
         function showModal(type, title, message) {
+
+
             const modal = document.getElementById('customModal');
             const modalIcon = document.getElementById('modalIcon');
             const modalTitle = document.getElementById('modalTitle');
@@ -264,7 +308,7 @@
                 modalIcon.className = 'modal-icon success';
                 modalIcon.innerHTML = "<i class='bx bx-check-circle'></i>";
                 modalBtn.className = 'btn-modal';
-                modalBtn.innerText = 'Scess!';
+                modalBtn.innerText = 'Sucess!';
             } else {
                 modalIcon.className = 'modal-icon error';
                 modalIcon.innerHTML = "<i class='bx bx-x-circle'></i>";
@@ -351,6 +395,7 @@
 
         async function sendDataToBackend(data) {
             const submitBtn = document.getElementById('saveBtn');
+            showLoading('Processing');
             try {
                 const result = await window.api.addStudent(data);
                 
@@ -373,6 +418,7 @@
             } catch (err) {
                 showModal('error', 'System Error', `Background error: ${err.message}`);
             } finally {
+                hideLoading();
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = `Save Student Record`; 
             }

@@ -93,9 +93,35 @@
     background-color: #fdf2f2 !important;
     color: #e74c3c !important;
 }
+
+
+        /* === GLOBAL LOADING OVERLAY === */
+        #loading-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(15, 23, 42, 0.85); /* Dark blue/grey matching your modal */
+            backdrop-filter: blur(4px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: white; z-index: 99999;
+        }
+        #loading-overlay.hidden { display: none !important; }
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
+
+
+        <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+        <h3 id="loading-text" style="margin-top: 20px; font-weight: 700; letter-spacing: 1px;">Processing...</h3>
+    </div>
 
     <aside class="sidebar">
         <div class="brand">
@@ -124,8 +150,6 @@
                 <div class="filter-wrapper">
                     <select id="gradeFilter" onchange="applyFilters()">
                         <option value="all">All Grades</option>
-                        <option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option>
-                        <option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option>
                         <option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option>
                         <option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option>
                     </select>
@@ -216,6 +240,19 @@
 
 
     let isArchiveView = false;
+
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // Turns on the loading screen and changes the text
+function showLoading(message = "Processing...") {
+    document.getElementById('loading-text').innerText = message;
+    document.getElementById('loading-overlay').classList.remove('hidden');
+}
+
+// Turns off the loading screen
+function hideLoading() {
+    document.getElementById('loading-overlay').classList.add('hidden');
+}
 
 async function toggleArchiveView() {
     isArchiveView = !isArchiveView;
@@ -393,6 +430,10 @@ function renderTable() {
             profile_pic_data: null, profile_pic_ext: null
         };
 
+
+        showLoading('Processing....')
+        try{
+                    await sleep(400);
         if (photoInput.files && photoInput.files[0]) {
             const file = photoInput.files[0];
             data.profile_pic_ext = file.name.split('.').pop();
@@ -407,13 +448,23 @@ function renderTable() {
             const result = await window.api.editStudent(data);
             if (result.success) { closeEditModal(); loadStudents(); }
         }
+    } finally{
+        hideLoading();
+    }
     }
 
     async function deleteStudent(id, name) {
+        
         if (confirm(`Delete ${name} permanently?`)) {
+            showLoading('Processing....')
+            try{
+                await sleep(400);
             const result = await window.api.deleteStudent(id);
             if (result.success) loadStudents();
+        } finally{
+            hideLoading();
         }
+    }
     }
 
 
@@ -421,18 +472,30 @@ function renderTable() {
     async function handleRestore(id, name) {
     if (confirm(`Are you sure you want to restore ${name} to the active roster?`)) {
         const result = await window.api.restoreStudent(id);
+
+        showLoading('Processing....')
+        try{
+            await sleep(400);
         if (result.success) {
             // Refresh the Archive view to show they are gone
             const response = await window.api.getDeletedStudents();
             allStudents = response.data;
             applyFilters();
         }
+    } finally{
+        hideLoading();
+    }
     }
 }
 
     async function handleExportCSV() {
+        showLoading('Processing...');
+        try{
         const result = await window.api.exportStudentsCSV();
         if (result.success) alert("Export successful!");
+        }finally{
+            hideLoading();
+        }
     }
 
     function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }

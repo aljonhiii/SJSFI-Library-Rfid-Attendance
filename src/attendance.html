@@ -9,7 +9,6 @@
         /* === GLOBAL STYLES (Green Theme) === */
         :root {
             --bg-body: #f3faef; 
-            --bg-sidebar: #ffffff;
             --bg-card: #ffffff;
             --text-primary: #1b3b22; 
             --text-secondary: #5c7a65; 
@@ -19,8 +18,12 @@
             --success-color: #00b894; 
             --danger-color: #d63031;  
             --border-color: #d1e8d8; 
-            --sidebar-width: 260px; 
         }
+
+
+        * {
+    cursor: none !important;
+}
 
         body {
             margin: 0;
@@ -30,31 +33,16 @@
             display: flex;
             height: 100vh;
             overflow: hidden;
+
+
+            /* 👇 ADD THESE 4 LINES FOR GHOST MODE 👇 */
+    user-select: none;           /* Prevents text highlighting */
+    -webkit-user-select: none;   
+    cursor: none;                /* Hides the mouse pointer completely! */
+    pointer-events: none;        /* Disables all clicks, hovers, and dragging! */
         }
 
-        /* === SIDEBAR === */
-        .sidebar {
-            width: var(--sidebar-width);
-            background-color: var(--bg-sidebar);
-            border-right: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            padding: 25px 20px;
-            box-shadow: 2px 0 10px rgba(39, 174, 96, 0.03);
-        }
-
-        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
-        .logo-circle { width: 50px; height: 50px; background: transparent; display: flex; justify-content: center; align-items: center; }
-        .logo-circle img { width: 100%; height: 100%; object-fit: contain; }
-        .brand-text { display: flex; flex-direction: column; }
-        .brand-title { font-weight: 800; font-size: 1.1rem; color: var(--primary-dark); letter-spacing: 0.5px; }
-        .brand-subtitle { font-size: 0.75rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; }
-        
-        .menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--text-secondary); text-decoration: none; border-radius: 10px; margin-bottom: 8px; transition: all 0.2s; font-weight: 600; }
-        .menu-item:hover { background-color: var(--primary-light); color: var(--primary-dark); transform: translateX(4px); }
-        .menu-item.active { background-color: var(--primary-color); color: white; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2); }
-
-        /* === MAIN CONTENT === */
+        /* === MAIN CONTENT (Now Full Screen) === */
         .main-content { 
             flex: 1; 
             padding: 20px 40px; 
@@ -181,21 +169,21 @@
             justify-content: center;
             align-items: center;
             border-radius: 16px;
-            background: transparent; /* Removed white background */
-            border: none; /* Removed dashed border */
+            background: transparent; 
+            border: none; 
             padding: 10px;
             transition: all 0.3s;
         }
 
-/* === ZAMBOGUIDE OVERLAY CARD STYLE === */
+        /* === ZAMBOGUIDE OVERLAY CARD STYLE === */
         .modern-card {
-            position: relative; /* Traps the absolute elements inside */
+            position: relative; 
             background: var(--bg-body);
             border-radius: 20px;
             overflow: hidden;
             width: 100%;
             max-width: 320px; 
-            height: 400px; /* 🚨 Fixed height so it looks like a vertical ID Badge! */
+            height: 400px; 
             color: #ffffff;
             box-shadow: 0 15px 35px rgba(0,0,0,0.15);
             text-align: left;
@@ -206,21 +194,19 @@
             top: 0;
             left: 0;
             width: 100%;
-            height: 100%; /* Image fills the entire 400px card */
+            height: 100%; 
             object-fit: cover;
-            z-index: 1; /* Puts image in the background */
+            z-index: 1; 
         }
 
-        /* The Dark Gradient Overlay */
         .modern-card-overlay {
             position: absolute;
             bottom: 0;
             left: 0;
             width: 100%;
-            padding: 80px 20px 20px 20px; /* Tall top padding for a smooth fade */
-            /* Fades from transparent down to dark slate */
+            padding: 80px 20px 20px 20px; 
             background: linear-gradient(to top, rgba(30, 41, 59, 0.95) 0%, rgba(30, 41, 59, 0.6) 50%, rgba(30, 41, 59, 0) 100%);
-            z-index: 2; /* Puts text on top of the image */
+            z-index: 2; 
             display: flex;
             flex-direction: column;
             box-sizing: border-box;
@@ -237,7 +223,7 @@
             font-size: 22px;
             font-weight: 800;
             margin: 0;
-            text-shadow: 1px 1px 4px rgba(0,0,0,0.8); /* Helps text pop */
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.8); 
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -252,7 +238,6 @@
             box-shadow: 0 2px 5px rgba(0,0,0,0.3);
         }
 
-/* 🌟 Colored tags for Time In / Time Out */
         .modern-tag.success-in { 
             background: var(--success-color); 
             color: white; 
@@ -264,6 +249,7 @@
             color: white; 
             box-shadow: 0 2px 8px rgba(214, 48, 49, 0.4);
         }
+
         .modern-card-desc {
             color: rgba(255, 255, 255, 0.85);
             font-size: 14px;
@@ -281,7 +267,7 @@
 
         .modern-tag {
             background: rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(4px); /* Sleek glass effect */
+            backdrop-filter: blur(4px); 
             color: #ffffff;
             padding: 6px 16px;
             border-radius: 12px;
@@ -304,28 +290,9 @@
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="brand">
-            <div class="logo-circle">
-                <img src="302020444_491445399653674_4531561179769409846_n.png" alt="SJSFI Logo" onerror="this.src='https://via.placeholder.com/50/27ae60/ffffff?text=SJ'">
-            </div>
-            <div class="brand-text">
-                <span class="brand-title">SJSFI</span>
-                <span class="brand-subtitle">Library Attendance</span>
-            </div>
-        </div>
-        
-        <nav>
-            <a href="attendance.html" class="menu-item active"><i class='bx bx-scan'></i> Attendance Scanner</a>
-            <a href="manage.html" class="menu-item"><i class='bx bx-user-pin'></i> Student Roster</a>
-            <a href="reports.html" class="menu-item"><i class='bx bx-bar-chart-alt-2'></i> Reports</a>
-            <a href="add-students.html" class="menu-item"><i class='bx bxs-user-detail'></i>Add Students</a>
-        </nav>
-    </aside>
-
     <main class="main-content">
         <div class="header">
-            <h1>Library Entrance Scanner</h1>
+            <h1>SJSFI Library Entrance Scanner</h1>
             <div style="font-weight: 600; color: var(--primary-color); display: flex; align-items: center; gap: 8px; background: var(--primary-light); padding: 8px 16px; border-radius: 20px;">
                 <i class='bx bx-time-five' style="font-size: 20px;"></i>
                 <span id="liveClock">00:00:00 AM</span>
@@ -387,7 +354,10 @@
         // 🔊 Sound effects 
         const timeInSound = new Audio('assest/spelling-bee.mp3');
         const timeOutSound = new Audio('assest/times-up.mp3');
-        const errorSound = new Audio('assest/perfect-fart.mp3'); 
+        const errorSound = new Audio('assest/perfect-fart.mp3');
+        
+        
+        const librarian_admin_rfid_access =  "0002045004";
 
         // Live Clock logic
         function updateClock() {
@@ -424,6 +394,94 @@
                 scanInput.value = ''; 
 
                 if (!code) return;
+
+
+               // 🔓 INTERCEPT: CHECK IF IT IS THE MASTER KEY
+// 🔓 INTERCEPT: CHECK IF IT IS THE MASTER KEY
+                if (code === librarian_admin_rfid_access) {
+                    console.log("🔓 Admin Master Key Scanned!");
+                    
+                    // 1. Lock the scanner input
+                    isScannerLocked = true;
+
+                    // 2. Play success sound (if defined)
+                    if (typeof timeInSound !== 'undefined') {
+                        timeInSound.currentTime = 0;
+                        timeInSound.play().catch(() => {});
+                    }
+
+                    // 3. Create the Full-Screen Frosted Glass Overlay dynamically
+                    const fullscreenLoader = document.createElement('div');
+                    fullscreenLoader.style.position = 'fixed';
+                    fullscreenLoader.style.top = '0';
+                    fullscreenLoader.style.left = '0';
+                    fullscreenLoader.style.width = '100vw';
+                    fullscreenLoader.style.height = '100vh';
+                    fullscreenLoader.style.backgroundColor = 'rgba(255, 255, 255, 0.75)'; // Transparent white
+                    fullscreenLoader.style.backdropFilter = 'blur(10px)'; // Frosted glass blur
+                    fullscreenLoader.style.webkitBackdropFilter = 'blur(10px)';
+                    fullscreenLoader.style.display = 'flex';
+                    fullscreenLoader.style.justifyContent = 'center';
+                    fullscreenLoader.style.alignItems = 'center';
+                    fullscreenLoader.style.zIndex = '9999'; // On top of everything
+                    fullscreenLoader.style.fontFamily = '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif';
+                    fullscreenLoader.style.animation = 'fadeIn 0.3s ease-out';
+                    
+                    // 4. INJECT THE PREMIUM UI (The code you just pasted!)
+                    fullscreenLoader.innerHTML = `
+                        <style>
+                            /* Makes the logo pulse like a high-tech security scan */
+                            @keyframes premium-pulse {
+                                0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.3); }
+                                70% { transform: scale(1.05); box-shadow: 0 0 0 25px rgba(39, 174, 96, 0); }
+                                100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
+                            }
+                            
+                            /* Animates the "dot dot dot" on the text */
+                            .loading-ellipsis::after {
+                                content: '.';
+                                animation: ellipsis 1.5s steps(4, end) infinite;
+                            }
+                            @keyframes ellipsis {
+                                0% { content: ''; }
+                                25% { content: '.'; }
+                                50% { content: '..'; }
+                                75%, 100% { content: '...'; }
+                            }
+                        </style>
+                        
+                        <!-- THE PREMIUM FLOATING CARD -->
+                        <div style="background: white; padding: 50px 80px; border-radius: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; align-items: center; border: 1px solid var(--border-color); animation: fadeIn 0.4s ease-out;">
+                            
+                            <!-- THE LOGO WITH PULSE GLOW -->
+                            <div style="width: 110px; height: 110px; border-radius: 50%; background: white; display: flex; justify-content: center; align-items: center; margin-bottom: 30px; animation: premium-pulse 2s infinite;">
+                                <img src="302020444_491445399653674_4531561179769409846_n.png" onerror="this.src='https://via.placeholder.com/80/27ae60/ffffff?text=SJ'" style="width: 85px; height: 85px; object-fit: contain;">
+                            </div>
+
+                            <!-- THE DOTTED SPINNER -->
+                            <i class='bx bx-loader bx-spin' style="font-size: 55px; color: var(--primary-color); margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(39, 174, 96, 0.3));"></i>
+                            
+                            <!-- THE MAIN HEADING -->
+                            <h1 style="font-size: 38px; font-weight: 900; margin: 0 0 12px 0; color: var(--primary-dark); text-transform: uppercase; letter-spacing: 1px;">Access Granted</h1>
+                            
+                            <!-- THE ANIMATED DOT DOT DOT TEXT -->
+                            <p style="font-size: 19px; font-weight: 600; color: var(--text-secondary); margin: 0; display: flex; align-items: center; gap: 8px;">
+                                <i class='bx bx-shield-quarter' style="font-size: 24px; color: var(--primary-color);"></i>
+                                Redirecting to Admin<span class="loading-ellipsis" style="width: 20px; text-align: left; display: inline-block;"></span>
+                            </p>
+                        </div>
+                    `;
+
+                    // 5. Attach it to the screen!
+                    document.body.appendChild(fullscreenLoader);
+
+                    // 6. Wait for 2.5 seconds, then redirect!
+                    setTimeout(() => {
+                        window.location.href = 'reports.html'; 
+                    }, 2500);
+
+                    return; // 🛑 CRITICAL: Stop the function here so it doesn't log the admin as a student!
+                }
 
                 if (code.length > 10) code = code.substring(0, 10);
 

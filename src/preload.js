@@ -23,6 +23,9 @@ getActiveSessionYear: () => ipcRenderer.invoke('get-active-session-year'),
 
 
 getDeletedStudents: () => ipcRenderer.invoke('get-deleted-students'),
-    restoreStudent: (id) => ipcRenderer.invoke('restore-student', id)
+    restoreStudent: (id) => ipcRenderer.invoke('restore-student', id),
+
+
+    openLogFile: () => ipcRenderer.invoke('open-log-file'),
 
 });
